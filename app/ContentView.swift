@@ -96,17 +96,16 @@ struct ContentView: View {
     }
 }
 
-/// Булавка, как в плеере Babushkin Jam: нажата и жёлтая — программа закреплена в строке меню, отжата — отдельное окно.
+/// Булавка, как в плеере Babushkin Jam: нажата (с подложкой) — программа закреплена в строке меню, отжата — отдельное окно.
 private struct PinButton: View {
     let isPinned: Bool
     let action: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             PinShape()
-                .stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                .stroke(isPinned ? Color.primary : .secondary, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
                 .frame(width: 15, height: 15)
                 .frame(width: 26, height: 26)
                 .background(RoundedRectangle(cornerRadius: 8)
@@ -119,12 +118,6 @@ private struct PinButton: View {
         .help(isPinned ? "Открепить от строки меню" : "Закрепить в строке меню")
         .accessibilityLabel("Закрепить в строке меню")
         .accessibilityValue(isPinned ? "включено" : "выключено")
-    }
-
-    private var color: Color {
-        guard isPinned else { return .secondary }
-        // На светлом фоне чистый жёлтый не виден.
-        return colorScheme == .dark ? Color(.sRGB, red: 1, green: 0.86, blue: 0.3) : Color(.sRGB, red: 0.8, green: 0.58, blue: 0)
     }
 }
 
