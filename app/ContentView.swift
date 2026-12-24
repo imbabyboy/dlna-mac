@@ -6,6 +6,9 @@ struct ContentView: View {
     let togglePin: () -> Void
     let chooseFolder: () -> Void
 
+    /// Серый как у «Выбрать…». Задан почти белым, потому что macOS сильно затемняет цвет кнопки.
+    private let stopGray = Color(.sRGB, white: 0.93, opacity: 1)
+
     var body: some View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
@@ -23,7 +26,7 @@ struct ContentView: View {
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
-            .tint(server.isOn ? .red : .accentColor)
+            .tint(server.isOn ? stopGray : .accentColor)
             .keyboardShortcut(.defaultAction)
             .hoverBrighten()
 
@@ -49,7 +52,7 @@ struct ContentView: View {
 
     private var folderRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "folder.fill").foregroundColor(.accentColor).font(.title2)
+            Image(systemName: "folder.fill").foregroundColor(TVShape.line(0)).font(.title2)
             VStack(alignment: .leading, spacing: 1) {
                 Text(server.folder?.lastPathComponent ?? "Выберите папку").lineLimit(1)
                 if let folder = server.folder {
@@ -96,7 +99,8 @@ struct ContentView: View {
     }
 }
 
-/// Булавка, как в плеере Babushkin Jam: нажата (с подложкой) — программа закреплена в строке меню, отжата — отдельное окно.
+/// Булавка, как в плеере Babushkin Jam: нажата (стоит ровно, с подложкой) — программа закреплена
+/// в строке меню, отжата (наклонена, кончик на 7–8 часов) — отдельное окно.
 private struct PinButton: View {
     let isPinned: Bool
     let action: () -> Void
@@ -107,6 +111,8 @@ private struct PinButton: View {
             PinShape()
                 .stroke(isPinned ? Color.primary : .secondary, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
                 .frame(width: 15, height: 15)
+                .rotationEffect(.degrees(isPinned ? 0 : 45))
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: isPinned)
                 .frame(width: 26, height: 26)
                 .background(RoundedRectangle(cornerRadius: 8)
                     .fill(Color.primary.opacity(isPinned ? (hovering ? 0.18 : 0.1) : hovering ? 0.1 : 0))
