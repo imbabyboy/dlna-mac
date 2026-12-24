@@ -28,3 +28,17 @@
  #include <assert.h>
  #include <errno.h>
  #include <stdlib.h>
+--- a/minissdp.c
++++ b/minissdp.c
+@@ -110,6 +110,11 @@
+ 
+ 	if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &i, sizeof(i)) < 0)
+ 		DPRINTF(E_WARN, L_SSDP, "setsockopt(udp, SO_REUSEADDR): %s\n", strerror(errno));
++#ifdef __APPLE__
++	/* macOS shares a UDP port between programs only with SO_REUSEPORT. */
++	if (setsockopt(s, SOL_SOCKET, SO_REUSEPORT, &i, sizeof(i)) < 0)
++		DPRINTF(E_WARN, L_SSDP, "setsockopt(udp, SO_REUSEPORT): %s\n", strerror(errno));
++#endif
+ #ifdef __linux__
+ 	if (setsockopt(s, IPPROTO_IP, IP_PKTINFO, &i, sizeof(i)) < 0)
+ 		DPRINTF(E_WARN, L_SSDP, "setsockopt(udp, IP_PKTINFO): %s\n", strerror(errno));

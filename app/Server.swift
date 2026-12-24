@@ -10,6 +10,8 @@ final class Server: ObservableObject {
     @Published private(set) var folder: URL?
     @Published private(set) var error: String?
     @Published private(set) var counts: String?
+    /// macOS 15+ не пускает программу в локальную сеть, пока это не разрешат: телевизор её не увидит.
+    @Published private(set) var networkBlocked = false
 
     /// Под этим именем сервер виден на телевизоре.
     let name = (Host.current().localizedName ?? "Mac")
@@ -67,6 +69,9 @@ final class Server: ObservableObject {
             error = "Порты 8200–8230 заняты другими программами."
             return
         }
+
+        // До запуска: сервер объявляет себя сразу, и без разрешения эти объявления пропадут.
+        networkBlocked = !Self.canReachLocalNetwork()
 
         do {
             let config = support.appendingPathComponent("minidlna.conf")
@@ -151,6 +156,7 @@ final class Server: ObservableObject {
         poller?.cancel()
         poller = nil
         counts = nil
+        networkBlocked = false
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
         state = .stopped
@@ -160,8 +166,12 @@ final class Server: ObservableObject {
         } else if !expected {
             restartAfterStop = false
             let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
-            let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
-            error = "Сервер неожиданно остановился.\(last)"
+            if log.contains("bind(udp): Address already in use") {
+                error = "На этом Mac уже работает другой DLNA-сервер. Останови его и запусти снова."
+            } else {
+                let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
+                error = "Сервер неожиданно остановился.\(last)"
+            }
         }
     }
 
@@ -172,6 +182,8 @@ final class Server: ObservableObject {
         let session = URLSession(configuration: config)
         let url = URL(string: "http://127.0.0.1:\(port)/")!
         while !Task.isCancelled {
+            // Доступ разрешили: перезапуск сразу объявит сервер телевизору.
+            if state == .running, networkBlocked, Self.canReachLocalNetwork() { restart(); return }
             if let (data, _) = try? await session.data(from: url), !Task.isCancelled {
                 if state == .starting { state = .running }
                 let html = String(decoding: data, as: UTF8.self)
@@ -181,7 +193,7 @@ final class Server: ObservableObject {
                 }
                 counts = "Видео: \(count("Video")) · Музыка: \(count("Audio")) · Фото: \(count("Image"))"
             }
-            try? await Task.sleep(nanoseconds: state == .starting ? 300_000_000 : 3_000_000_000)
+            try? await Task.sleep(nanoseconds: state == .starting ? 300_000_000 : networkBlocked ? 1_000_000_000 : 3_000_000_000)
         }
     }
 
@@ -198,8 +210,11 @@ final class Server: ObservableObject {
               let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 else { return }
         var buffer = [CChar](repeating: 0, count: 4096)
         guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0,
-              String(cString: buffer).hasSuffix("DLNA.app/Contents/MacOS/minidlnad") else { return }
+              String(cString: buffer).hasSuffix(".app/Contents/MacOS/minidlnad") else { return }
         kill(pid, SIGTERM)
+        // Ждём: пока старый жив, новый откажется запускаться.
+        for _ in 0..<40 where kill(pid, 0) == 0 { usleep(50_000) }
+        if kill(pid, 0) == 0 { kill(pid, SIGKILL) }
     }
 
     private func serverID() -> String {
@@ -230,6 +245,25 @@ final class Server: ObservableObject {
             result.append((name, ip))
         }
         return Array(result.prefix(4))
+    }
+
+    /// Пробный запрос поиска, как у любого DLNA-устройства. Без разрешения macOS отвечает «No route to host».
+    private static func canReachLocalNetwork() -> Bool {
+        let fd = socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else { return true }
+        defer { close(fd) }
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = in_port_t(1900).bigEndian
+        address.sin_addr.s_addr = inet_addr("239.255.255.250")
+        let message = "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\n"
+            + "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
+        let sent = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                sendto(fd, message, message.utf8.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        return sent >= 0 || errno != EHOSTUNREACH
     }
 
     private static func isPortFree(_ port: Int) -> Bool {
