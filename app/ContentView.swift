@@ -25,6 +25,7 @@ struct ContentView: View {
             .buttonStyle(.borderedProminent)
             .tint(isOn ? .red : .accentColor)
             .keyboardShortcut(.defaultAction)
+            .hoverBrighten()
             .disabled(server.folder == nil || server.state == .stopping)
 
             footer
@@ -35,9 +36,9 @@ struct ContentView: View {
 
             Divider()
             Button("Выйти") { NSApp.terminate(nil) }
-                .buttonStyle(.plain)
-                .foregroundColor(.secondary)
+                .buttonStyle(RowButtonStyle())
                 .keyboardShortcut("q")
+                .padding(.vertical, -8)
         }
         .padding(EdgeInsets(top: 20, leading: 24, bottom: 16, trailing: 24))
         .frame(width: 380)
@@ -54,7 +55,7 @@ struct ContentView: View {
                     .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            Button("Выбрать…", action: chooseFolder)
+            Button("Выбрать…", action: chooseFolder).buttonStyle(ChipButtonStyle())
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.06)))
@@ -70,6 +71,7 @@ struct ContentView: View {
                     NSWorkspace.shared.open(URL(string:
                         "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)
                 }
+                .buttonStyle(ChipButtonStyle())
             }
         } else if server.state == .running {
             VStack(spacing: 4) {
@@ -101,4 +103,64 @@ struct ContentView: View {
     }
 
     private func toggle() { isOn ? server.stop() : server.start() }
+}
+
+/// Цветная системная кнопка чуть светлеет под курсором.
+private struct HoverBrighten: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .brightness(hovering && isEnabled ? 0.12 : 0)
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
+private extension View {
+    func hoverBrighten() -> some View { modifier(HoverBrighten()) }
+}
+
+/// Небольшая серая кнопка. Своя, а не системная: та полупрозрачная и от осветления темнеет.
+private struct ChipButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Chip(configuration: configuration) }
+
+    private struct Chip: View {
+        let configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.42 : hovering ? 0.32 : 0.2)))
+                .contentShape(Rectangle())
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .onHover { hovering = $0 }
+        }
+    }
+}
+
+/// Строка во всю ширину с подсветкой под курсором, как пункт меню.
+private struct RowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+
+    private struct Row: View {
+        let configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .foregroundColor(hovering ? .primary : .secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovering ? 0.1 : 0)))
+                .contentShape(Rectangle())
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .onHover { hovering = $0 }
+        }
+    }
 }
