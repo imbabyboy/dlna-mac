@@ -46,7 +46,7 @@ enum TVShape {
     static func menuBarLayers(on: Double, isDarkBar: Bool) -> [(path: Path, color: Color)] {
         let gray = isDarkBar ? rgb(0xCE, 0xCF, 0xD2) : rgb(0x28, 0x29, 0x29)
         let light = isDarkBar ? rgb(0xE8, 0xE8, 0xEB) : fill(0)
-        let green = isDarkBar ? rgb(0x0F, 0x7C, 0x2E) : line(1)
+        let green = isDarkBar ? rgb(0x0C, 0x9E, 0x36) : line(1)
         return [(screen, light.opacity(on)), (frame, gray), (stand, gray), (play.applying(growth(on, upTo: 1.4)), green.opacity(on))]
     }
 
