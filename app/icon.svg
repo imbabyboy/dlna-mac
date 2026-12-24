@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dce1"/></linearGradient></defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232528"/><stop offset="1" stop-color="#131416"/></linearGradient></defs>
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"/>
-  <rect x="242" y="300" width="540" height="350" rx="44" fill="none" stroke="#5b6067" stroke-width="44"/>
-  <rect x="392" y="714" width="240" height="44" rx="22" fill="#5b6067"/>
-  <path d="M458 392 L458 558 L602 475 Z" fill="#35b34a" stroke="#35b34a" stroke-width="24" stroke-linejoin="round"/>
+  <!-- Телевизор: числа и цвета из app/TVShape.swift, сетка 54×42 -->
+  <g transform="translate(215 281) scale(11)" stroke-linejoin="round">
+    <rect x="3" y="3" width="48" height="30" rx="3" fill="#2b5539"/>
+    <rect x="1.5" y="1.5" width="51" height="33" rx="4.5" fill="none" stroke="#30d158" stroke-width="3"/>
+    <rect x="15" y="39" width="24" height="3" rx="1.5" fill="#30d158"/>
+    <path d="M22 14 L22 26 L32.6 20 Z" fill="#30d158" stroke="#30d158" stroke-width="3"/>
+  </g>
 </svg>

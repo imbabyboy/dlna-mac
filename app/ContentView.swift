@@ -10,24 +10,22 @@ struct ContentView: View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
                 TVIcon(isOn: server.isOnAir, action: toggle)
-                    .disabled(!canToggle)
                 HStack(spacing: 7) {
-                    Circle().fill(statusColor).frame(width: 9, height: 9)
-                    Text(statusText).font(.title3.weight(.semibold))
+                    Circle().fill(TVShape.line(server.isOnAir ? 1 : 0)).frame(width: 9, height: 9)
+                    Text(server.isOnAir ? "Работает" : "Выключен").font(.title3.weight(.semibold))
                 }
             }
 
             folderRow
 
             Button(action: toggle) {
-                Text(server.folder == nil ? "Выбрать папку" : isOn ? "Остановить" : "Запустить").frame(maxWidth: .infinity)
+                Text(server.folder == nil ? "Выбрать папку" : server.isOn ? "Остановить сервер" : "Запустить сервер").frame(maxWidth: .infinity)
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
-            .tint(isOn ? .red : .accentColor)
+            .tint(server.isOn ? .red : .accentColor)
             .keyboardShortcut(.defaultAction)
             .hoverBrighten()
-            .disabled(!canToggle)
 
             footer
                 .font(.callout)
@@ -79,7 +77,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(ChipButtonStyle())
             }
-        } else if server.state == .running {
+        } else if server.isOnAir {
             VStack(spacing: 1) {
                 Text("На телевизоре откройте источник «\(server.name)»")
                 if let counts = server.counts {
@@ -93,28 +91,8 @@ struct ContentView: View {
         }
     }
 
-    private var canToggle: Bool { server.state != .stopping }
-    private var isOn: Bool { server.state != .stopped }
-
-    private var statusText: String {
-        switch server.state {
-        case .stopped: return "Выключен"
-        case .starting: return "Запускается…"
-        case .running: return "Работает"
-        case .stopping: return "Останавливается…"
-        }
-    }
-
-    private var statusColor: Color {
-        switch server.state {
-        case .stopped: return .gray
-        case .starting, .stopping: return .orange
-        case .running: return .green
-        }
-    }
-
     private func toggle() {
-        if server.folder == nil { chooseFolder() } else if isOn { server.stop() } else { server.start() }
+        if server.folder == nil { chooseFolder() } else if server.isOn { server.stop() } else { server.start() }
     }
 }
 
