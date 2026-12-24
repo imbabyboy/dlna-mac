@@ -83,6 +83,6 @@ mkdir -p "$ROOT/vendor/out/licenses"
 for f in minidlna/COPYING ffmpeg/COPYING.LGPLv2.1 jpeg/LICENSE.md exif/COPYING id3tag/COPYING ogg/COPYING vorbis/COPYING flac/COPYING.Xiph; do
   cp "$ROOT/vendor/work/arm64/$f" "$ROOT/vendor/out/licenses/${f%%/*}.txt"
 done
-# Наружу — только системное, иначе у друга не запустится.
+# Наружу — только системное, иначе на чужом Mac не запустится.
 if otool -L "$ROOT/vendor/out/minidlnad" | grep -E '^\s' | grep -vE '^\s+(/usr/lib/|/System/)'; then echo "Есть несистемные зависимости"; exit 1; fi
 ls -lh "$ROOT/vendor/out/minidlnad"
