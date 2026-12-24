@@ -135,15 +135,16 @@ private struct ChipButtonStyle: ButtonStyle {
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.42 : hovering ? 0.32 : 0.2)))
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.42 : hovering ? 0.32 : 0.2))
+                    .animation(.easeOut(duration: 0.12), value: hovering))
                 .contentShape(Rectangle())
-                .animation(.easeOut(duration: 0.12), value: hovering)
                 .onHover { hovering = $0 }
         }
     }
 }
 
 /// Строка во всю ширину с подсветкой под курсором, как пункт меню.
+/// Анимируется только фон: текст при плавной смене цвета на полупрозрачной панели мерцает.
 private struct RowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
 
@@ -153,13 +154,13 @@ private struct RowButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundColor(hovering ? .primary : .secondary)
+                .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovering ? 0.1 : 0)))
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovering ? 0.1 : 0))
+                    .animation(.easeOut(duration: 0.12), value: hovering))
                 .contentShape(Rectangle())
-                .animation(.easeOut(duration: 0.12), value: hovering)
                 .onHover { hovering = $0 }
         }
     }
