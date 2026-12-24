@@ -1,0 +1,53 @@
+# Автодеплой на netgrid при пуше в main (= мерж MR): программа собирается на раннере с macOS,
+# на сервер уходят страница, установщик и архив. На MR — только сборка.
+# Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", ".vscode/**"]
+  pull_request:
+    paths-ignore: ["**.md", ".vscode/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: ${{ github.event_name == 'pull_request' && format('check-{0}', github.ref) || 'deploy-dlna' }}
+
+jobs:
+  deploy:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      # minidlna с библиотеками собирается несколько минут и почти не меняется.
+      - uses: actions/cache@v4
+        with:
+          path: vendor/out
+          key: server-${{ hashFiles('scripts/build-server.sh', 'vendor/patches/*', 'vendor/src/SHA256SUMS') }}
+
+      - run: scripts/build.sh --site
+
+      - name: Логи сборки сервера
+        if: failure()
+        run: tail -n 40 vendor/work/*/log/* || true
+
+      - name: SSH
+        if: github.event_name != 'pull_request'
+        env:
+          HOST: ${{ secrets.HOST }}
+          USERNAME: ${{ secrets.USERNAME }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps-netgrid\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$HOST" "$USERNAME" > ~/.ssh/config
+
+      - name: Выкладка
+        if: github.event_name != 'pull_request'
+        run: deploy/deploy.sh

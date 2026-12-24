@@ -35,7 +35,8 @@ scripts/build-server.sh            # пересобрать сервер с ну
 ## Где живёт
 
 https://dlna.babushkin-jam.store — страница, установщик `/mac` и архив. Сервер netgrid, `/var/www/dlna`, nginx —
-`deploy/nginx-dlna.conf`. Обновить: `scripts/build.sh && deploy/deploy.sh` (руками, архив собирается на Mac).
+`deploy/nginx-dlna.conf`. Мерж в `main` → GitHub Actions (`.github/workflows/deploy.yml`) собирает программу на macOS и
+выкладывает. Руками то же самое: `scripts/build.sh && deploy/deploy.sh`.
 
 Ветки `dl-N`, всё через MR, задачи — `Cmd+Shift+B`.
 
