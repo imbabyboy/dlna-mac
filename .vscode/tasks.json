@@ -21,6 +21,14 @@
       "group": { "kind": "build", "isDefault": true }
     },
     {
+      "label": "deploy",
+      "detail": "Выложить собранное на dlna.babushkin-jam.store",
+      "type": "shell",
+      "command": "deploy/deploy.sh",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
       "label": "проверка",
       "detail": "Проверка типов Swift",
       "type": "shell",

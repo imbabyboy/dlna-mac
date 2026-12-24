@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DLNA — фильмы с Mac на телевизоре</title>
+<link rel="icon" href="icon.svg">
+<style>
+  :root{color-scheme:light dark;--bg:#f3f5fa;--card:#fff;--line:#dfe3ee;--text:#151924;--muted:#5d6579;--accent:#2f5be0;--code:#f3f5fa}
+  @media (prefers-color-scheme:dark){:root{--bg:#0b0d12;--card:#12151d;--line:#262b3a;--text:#eef1f7;--muted:#98a0b3;--accent:#4f78f5;--code:#0a0c11}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+  main{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:36px;max-width:700px;width:100%}
+  img{width:72px;height:72px;margin:-6px 0 0 -7px;display:block}
+  h1{margin:10px 0 6px;font-size:32px;line-height:1.15;letter-spacing:-.02em}
+  p{margin:0;color:var(--muted)}
+  ol{margin:24px 0;padding-left:22px;color:var(--muted)}
+  li{margin-bottom:8px}
+  b{color:var(--text)}
+  .cmd{display:flex;align-items:center;gap:12px;background:var(--code);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  code{flex:1;min-width:0;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;white-space:nowrap}
+  button{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:10px 16px;font:600 14px/1.4 inherit;font-family:inherit;cursor:pointer;flex:none}
+  .foot{font-size:13.5px;margin-top:22px}
+  @media (max-width:520px){main{padding:26px 20px}.cmd{flex-direction:column;align-items:stretch}code{flex:none;white-space:normal;overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.svg" alt="">
+  <h1>Фильмы с Mac на телевизоре</h1>
+  <p>Выбираешь папку, нажимаешь «Запустить», и телевизор видит её по домашней сети.</p>
+  <ol>
+    <li><b>Открой Терминал:</b> ⌘ + пробел → «Терминал»</li>
+    <li><b>Вставь команду</b> и нажми Enter</li>
+    <li><b>Выбери папку</b> в открывшемся окне и нажми «Запустить»</li>
+  </ol>
+  <div class="cmd">
+    <code id="cmd">curl -fsSL https://dlna.babushkin-jam.store/mac | bash</code>
+    <button id="copy">Копировать</button>
+  </div>
+  <p class="foot">macOS 12 и новее, Apple Silicon и Intel. Дополнительно ничего ставить не нужно. Та же команда обновляет программу.</p>
+</main>
+<script>
+  document.getElementById("copy").addEventListener("click", async e => {
+    try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); e.target.textContent = "Скопировано"; }
+    catch { e.target.textContent = "Не вышло"; }
+    setTimeout(() => e.target.textContent = "Копировать", 1600);
+  });
+</script>
+</body>
+</html>
