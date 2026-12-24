@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232528"/><stop offset="1" stop-color="#131416"/></linearGradient></defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"/>
-  <!-- Телевизор: числа и цвета из app/TVShape.swift, сетка 54×42 -->
+  <!-- Фон — как у панели на тёмной теме -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#282929"/>
+  <!-- Телевизор: числа и цвета из app/TVShape.swift, сетка 54×42. Корпус выключенный, «плей» зелёный -->
   <g transform="translate(215 281) scale(11)" stroke-linejoin="round">
-    <rect x="3" y="3" width="48" height="30" rx="3" fill="#2b5539"/>
-    <rect x="1.5" y="1.5" width="51" height="33" rx="4.5" fill="none" stroke="#30d158" stroke-width="3"/>
-    <rect x="15" y="39" width="24" height="3" rx="1.5" fill="#30d158"/>
-    <path d="M22 14 L22 26 L32.6 20 Z" fill="#30d158" stroke="#30d158" stroke-width="3"/>
+    <rect x="3" y="3" width="48" height="30" rx="3" fill="#45474a"/>
+    <rect x="1.5" y="1.5" width="51" height="33" rx="4.5" fill="none" stroke="#98989d" stroke-width="3"/>
+    <rect x="15" y="39" width="24" height="3" rx="1.5" fill="#98989d"/>
+    <path d="M22.5 13.1 L22.5 24.9 L32.9 19 Z" fill="#30d158" stroke="#30d158" stroke-width="3"/>
   </g>
 </svg>

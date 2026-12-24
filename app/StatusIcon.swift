@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Значок в строке меню: тот же телевизор, что в панели, втрое меньше. Включение и выключение — плавные.
+/// Значок в строке меню: тот же телевизор, что в панели, втрое меньше и одного цвета. Включение и выключение — плавные.
 @MainActor
 final class StatusIcon {
     private weak var button: NSStatusBarButton?
@@ -48,8 +48,9 @@ final class StatusIcon {
         let scale = 1 / 3.0
         let image = NSImage(size: NSSize(width: TVShape.size.width * scale, height: TVShape.size.height * scale), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            let isDarkBar = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             context.scaleBy(x: scale, y: scale)
-            for layer in TVShape.layers(on: on) {
+            for layer in TVShape.menuBarLayers(on: on, isDarkBar: isDarkBar) {
                 context.addPath(layer.path.cgPath)
                 context.setFillColor(NSColor(layer.color).cgColor)
                 context.fillPath()

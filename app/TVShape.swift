@@ -14,9 +14,9 @@ enum TVShape {
     /// Скруглённый треугольник. Он чуть ниже и правее середины экрана: снизу подставка, а «вес» треугольника слева,
     /// поэтому точно по центру он казался бы сдвинутым вверх и влево.
     static let play: Path = {
-        let corners = [CGPoint(x: 20.5, y: 11.5), CGPoint(x: 35.5, y: 20), CGPoint(x: 20.5, y: 28.5)]
+        let corners = [CGPoint(x: 21, y: 10.5), CGPoint(x: 36, y: 19), CGPoint(x: 21, y: 27.5)]
         var path = Path()
-        path.move(to: CGPoint(x: 20.5, y: 20))
+        path.move(to: CGPoint(x: 21, y: 19))
         for index in 0..<3 {
             path.addArc(tangent1End: corners[index], tangent2End: corners[(index + 1) % 3], radius: 1.5)
         }
@@ -30,8 +30,11 @@ enum TVShape {
     static func fill(_ on: Double) -> Color { mix((0x45, 0x47, 0x4A), (0x2B, 0x55, 0x39), on) }
 
     private static func mix(_ a: (Double, Double, Double), _ b: (Double, Double, Double), _ t: Double) -> Color {
-        func channel(_ x: Double, _ y: Double) -> Double { (x + (y - x) * t) / 255 }
-        return Color(.sRGB, red: channel(a.0, b.0), green: channel(a.1, b.1), blue: channel(a.2, b.2), opacity: 1)
+        rgb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
+    }
+
+    private static func rgb(_ red: Double, _ green: Double, _ blue: Double) -> Color {
+        Color(.sRGB, red: red / 255, green: green / 255, blue: blue / 255, opacity: 1)
     }
 
     /// Что и чем закрашивать, снизу вверх. `on` от 0 до 1: цвет перетекает, «плей» проявляется и вырастает.
@@ -39,8 +42,16 @@ enum TVShape {
         [(screen, fill(on)), (frame, line(on)), (stand, line(on)), (play.applying(growth(on)), line(1).opacity(on))]
     }
 
+    /// Для строки меню: телевизор одного цвета, меняется только «плей». На тёмной строке светло-серый,
+    /// на светлой тёмно-серый, иначе его не видно; зелёный подобран под каждый.
+    static func menuBarLayers(on: Double, isDarkBar: Bool) -> [(path: Path, color: Color)] {
+        let gray = isDarkBar ? rgb(0xC8, 0xC9, 0xCC) : rgb(0x28, 0x29, 0x29)
+        let green = isDarkBar ? rgb(0x14, 0x8A, 0x35) : line(1)
+        return [(screen, gray), (frame, gray), (stand, gray), (play.applying(growth(on)), green.opacity(on))]
+    }
+
     private static func growth(_ on: Double) -> CGAffineTransform {
         let scale = 0.4 + 0.6 * on
-        return CGAffineTransform(translationX: 27, y: 20).scaledBy(x: scale, y: scale).translatedBy(x: -27, y: -20)
+        return CGAffineTransform(translationX: 27, y: 19).scaledBy(x: scale, y: scale).translatedBy(x: -27, y: -19)
     }
 }
