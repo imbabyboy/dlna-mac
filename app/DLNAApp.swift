@@ -1,11 +1,12 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @main
 struct DLNAApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
-    // Окно создаёт AppDelegate: WindowGroup на macOS 12 не умеет размер «по содержимому» и плодит копии окна.
+    // Программа живёт в строке меню (LSUIElement в Info.plist): ни окна, ни иконки в Dock. Панель создаёт AppDelegate.
     var body: some Scene {
         Settings { EmptyView() }
             .commands { CommandGroup(replacing: .appSettings) {} }
@@ -15,32 +16,80 @@ struct DLNAApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let server = Server()
-    private var window: NSWindow?
+    private let popover = NSPopover()
+    private var item: NSStatusItem?
+    private var stateObserver: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: ContentView(server: server)))
-        window.title = "DLNA"
-        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        window.center()
-        self.window = window
-        show()
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.target = self
+        item.button?.action = #selector(togglePopover)
+        self.item = item
+
+        popover.behavior = .transient
+        popover.contentViewController = NSHostingController(
+            rootView: ContentView(server: server, chooseFolder: { [weak self] in self?.chooseFolder() }))
+
+        stateObserver = server.$state.sink { [weak self] state in
+            let isOn = state == .running
+            self?.item?.button?.image = StatusIcon.image(isOn: isOn)
+            self?.item?.button?.toolTip = isOn ? "DLNA: трансляция включена" : "DLNA: трансляция выключена"
+        }
+
+        // Сразу показываем панель, иначе после запуска непонятно, где программа.
+        // Чуть позже: до этого у значка ещё нет места в строке меню.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.showPopover() }
     }
 
-    // Окно можно закрыть, сервер продолжит работать; клик по иконке в Dock вернёт окно.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-
+    /// Программу открыли ещё раз из «Программ».
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        show()
+        showPopover()
         return false
     }
 
     func applicationWillTerminate(_ notification: Notification) { server.stopAndWait() }
 
-    private func show() {
-        window?.makeKeyAndOrderFront(nil)
+    @objc private func togglePopover() {
+        if popover.isShown { popover.performClose(nil) } else { showPopover() }
+    }
+
+    private func showPopover() {
+        guard let button = item?.button, !popover.isShown else { return }
         NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func chooseFolder() {
+        popover.performClose(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Выбрать"
+        panel.message = "Какую папку показывать на телевизоре?"
+        panel.directoryURL = server.folder
+        if panel.runModal() == .OK, let url = panel.url { server.choose(url) }
+        showPopover()
+    }
+}
+
+/// Значок в строке меню: серый кружок, а когда трансляция включена, в центре зелёная точка.
+enum StatusIcon {
+    static func image(isOn: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            let ring = NSBezierPath(ovalIn: rect.insetBy(dx: 2, dy: 2))
+            ring.lineWidth = 2
+            NSColor.systemGray.setStroke()
+            ring.stroke()
+            if isOn {
+                NSColor.systemGreen.setFill()
+                NSBezierPath(ovalIn: rect.insetBy(dx: 5.5, dy: 5.5)).fill()
+            }
+            return true
+        }
+        image.isTemplate = false // иначе macOS перекрасит всё в один цвет
+        image.accessibilityDescription = isOn ? "DLNA включена" : "DLNA выключена"
+        return image
     }
 }

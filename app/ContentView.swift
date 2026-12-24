@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var server: Server
-    @State private var dropping = false
+    let chooseFolder: () -> Void
 
     var body: some View {
         VStack(spacing: 18) {
@@ -32,8 +32,14 @@ struct ContentView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 54, alignment: .top)
+
+            Divider()
+            Button("Выйти") { NSApp.terminate(nil) }
+                .buttonStyle(.plain)
+                .foregroundColor(.secondary)
+                .keyboardShortcut("q")
         }
-        .padding(EdgeInsets(top: 12, leading: 24, bottom: 16, trailing: 24))
+        .padding(EdgeInsets(top: 20, leading: 24, bottom: 16, trailing: 24))
         .frame(width: 380)
         .fixedSize()
     }
@@ -44,22 +50,14 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(server.folder?.lastPathComponent ?? "Папка не выбрана").lineLimit(1)
                 Text(server.folder.map { ($0.path as NSString).abbreviatingWithTildeInPath }
-                     ?? "Выбери или перетащи сюда")
+                     ?? "Выбери папку с фильмами")
                     .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
             Button("Выбрать…", action: chooseFolder)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(dropping ? 0.14 : 0.06)))
-        .onDrop(of: [.fileURL], isTargeted: $dropping) { items in
-            guard let item = items.first else { return false }
-            _ = item.loadObject(ofClass: URL.self) { url, _ in
-                guard let url, (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return }
-                Task { @MainActor in server.choose(url) }
-            }
-            return true
-        }
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.06)))
     }
 
     @ViewBuilder private var footer: some View {
@@ -95,14 +93,4 @@ struct ContentView: View {
     }
 
     private func toggle() { isOn ? server.stop() : server.start() }
-
-    private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.prompt = "Выбрать"
-        panel.message = "Какую папку показывать на телевизоре?"
-        panel.directoryURL = server.folder
-        if panel.runModal() == .OK, let url = panel.url { server.choose(url) }
-    }
 }
