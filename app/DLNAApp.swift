@@ -9,6 +9,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let server = Server()
     private let pin = Pin()
+    private let updater = Updater()
     private let popover = NSPopover()
     private lazy var window = makeWindow()
     private var item: NSStatusItem?
@@ -40,6 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.statusIcon = statusIcon
         stateObserver = server.$isOnAir.sink { statusIcon.isOn = $0 }
 
+        updater.start()
+        // Обновились посреди трансляции — продолжаем её.
+        if UserDefaults.standard.bool(forKey: "resumeAfterUpdate") {
+            UserDefaults.standard.removeObject(forKey: "resumeAfterUpdate")
+            server.start()
+        }
+
         // Сразу показываем панель, иначе после запуска непонятно, где программа.
         // Чуть позже: до этого у значка ещё нет места в строке меню.
         DispatchQueue.main.asyncAfter(deadline: .now() + (pin.isPinned ? 0.4 : 0)) { self.show() }
@@ -56,9 +64,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Показать и спрятать
 
     private var content: ContentView {
-        ContentView(server: server, pin: pin,
+        ContentView(server: server, pin: pin, updater: updater,
                     togglePin: { [weak self] in self?.togglePin() },
-                    chooseFolder: { [weak self] in self?.chooseFolder() })
+                    chooseFolder: { [weak self] in self?.chooseFolder() },
+                    update: { [weak self] in self?.update() })
     }
 
     /// Левая и правая кнопка мыши работают одинаково.
@@ -113,6 +122,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.directoryURL = server.folder
         if panel.runModal() == .OK, let url = panel.url { server.choose(url) }
         show()
+    }
+
+    private func update() {
+        updater.install { [server] in
+            if server.isOn { UserDefaults.standard.set(true, forKey: "resumeAfterUpdate") }
+        }
     }
 
     // MARK: - Окно
