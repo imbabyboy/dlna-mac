@@ -75,9 +75,13 @@ struct ContentView: View {
                 .buttonStyle(ChipButtonStyle())
             }
         } else if server.state == .running {
-            VStack(spacing: 4) {
+            VStack(spacing: 1) {
                 Text("На телевизоре открой источник «\(server.name)»")
-                if let counts = server.counts { Text(counts).foregroundColor(.secondary) }
+                if let counts = server.counts {
+                    Button(counts) { if let folder = server.folder { NSWorkspace.shared.open(folder) } }
+                        .buttonStyle(RowButtonStyle(fullWidth: false))
+                        .help("Открыть папку")
+                }
             }
         } else {
             Text("Телевизор и Mac должны быть в одной сети.").foregroundColor(.secondary)
@@ -145,20 +149,24 @@ private struct ChipButtonStyle: ButtonStyle {
     }
 }
 
-/// Строка во всю ширину с подсветкой под курсором, как пункт меню.
+/// Строка с подсветкой под курсором, как пункт меню: во всю ширину или по тексту.
 /// Анимируется только фон: текст при плавной смене цвета на полупрозрачной панели мерцает.
 private struct RowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+    var fullWidth = true
+
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration, fullWidth: fullWidth) }
 
     private struct Row: View {
         let configuration: Configuration
+        let fullWidth: Bool
         @State private var hovering = false
 
         var body: some View {
             configuration.label
                 .foregroundColor(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+                .padding(.vertical, fullWidth ? 6 : 3)
+                .padding(.horizontal, fullWidth ? 0 : 8)
                 .background(RoundedRectangle(cornerRadius: 6)
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovering ? 0.1 : 0))
                     .animation(.easeOut(duration: 0.12), value: hovering))
