@@ -3,7 +3,13 @@
 Программа для macOS: выбираешь папку, жмёшь «Запустить», и телевизор видит её по DLNA. Внутри всё своё, ставить
 Homebrew или библиотеки не нужно. macOS 12+, Apple Silicon и Intel.
 
-Готовое — `dist/DLNA.dmg` (в git не лежит, собирается скриптом).
+Установка (или обновление) одной командой:
+
+```bash
+curl -fsSL https://dlna.babushkin-jam.store/mac | bash
+```
+
+Файлом — `dist/DLNA.dmg` (в git не лежит, собирается скриптом).
 
 ## Устройство
 
@@ -16,18 +22,22 @@ Homebrew или библиотеки не нужно. macOS 12+, Apple Silicon �
 ## Сборка
 
 ```bash
-scripts/build.sh                   # dist/DLNA.app + dist/DLNA.dmg; сервер соберёт сам, если его ещё нет
+scripts/build.sh                   # .app, .dmg и .tar.xz в dist/; сервер соберёт сам, если его ещё нет
 scripts/build.sh --app             # только .app
 scripts/build-server.sh            # пересобрать сервер с нуля (~2 мин), --server — только minidlna
 ```
 
 Нужны Command Line Tools и `brew install cmake`.
 
-Подписи Apple Developer нет, поэтому при первом запуске скачанной программы macOS просит подтверждение: шаги — в
-`app/Как установить.txt`, он лежит внутри `.dmg`.
+Подписи Apple Developer нет. При установке командой это не мешает: `curl` не ставит метку карантина. А скачанный `.dmg`
+при первом запуске просит подтверждение: шаги — в `app/Как установить.txt`, он лежит внутри `.dmg`.
 
 ## Где живёт
 
-Только локально, сервера нет. Ветки `dl-N`, всё через MR, задачи — `Cmd+Shift+B`.
+https://dlna.babushkin-jam.store — страница, установщик `/mac` и архив. Сервер netgrid, `/var/www/dlna`, nginx —
+`deploy/nginx-dlna.conf`. Мерж в `main` → GitHub Actions (`.github/workflows/deploy.yml`) собирает программу на macOS и
+выкладывает. Руками то же самое: `scripts/build.sh && deploy/deploy.sh`.
+
+Ветки `dl-N`, всё через MR, задачи — `Cmd+Shift+B`.
 
 minidlna — GPLv2; лицензии и патчи лежат в `DLNA.app/Contents/Resources/Licenses`.

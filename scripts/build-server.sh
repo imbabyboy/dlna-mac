@@ -78,6 +78,11 @@ build_arch x86_64 & B=$!
 r=0; wait $A || r=1; wait $B || r=1; [ $r = 0 ] || exit 1
 lipo -create -output "$ROOT/vendor/out/minidlnad" "$ROOT"/vendor/work/{arm64,x86_64}/minidlna/minidlnad
 strip "$ROOT/vendor/out/minidlnad"
+# Лицензии лежат рядом с сервером: в Actions кешируется только vendor/out.
+mkdir -p "$ROOT/vendor/out/licenses"
+for f in minidlna/COPYING ffmpeg/COPYING.LGPLv2.1 jpeg/LICENSE.md exif/COPYING id3tag/COPYING ogg/COPYING vorbis/COPYING flac/COPYING.Xiph; do
+  cp "$ROOT/vendor/work/arm64/$f" "$ROOT/vendor/out/licenses/${f%%/*}.txt"
+done
 # Наружу — только системное, иначе у друга не запустится.
 if otool -L "$ROOT/vendor/out/minidlnad" | grep -E '^\s' | grep -vE '^\s+(/usr/lib/|/System/)'; then echo "Есть несистемные зависимости"; exit 1; fi
 ls -lh "$ROOT/vendor/out/minidlnad"
