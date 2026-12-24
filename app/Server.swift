@@ -23,7 +23,8 @@ final class Server: ObservableObject {
     private var poller: Task<Void, Never>?
     private var activity: NSObjectProtocol?
     private var usedInterfaces: [String] = []
-    private var restartAfterStop = false
+    /// Сервер закрывается, чтобы сразу подняться снова.
+    @Published private var restartAfterStop = false
     private let pathMonitor = NWPathMonitor()
     private let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/minidlnad")
     private let support = FileManager.default
@@ -44,6 +45,9 @@ final class Server: ObservableObject {
         pathMonitor.start(queue: .main)
     }
 
+    /// Что выбрал человек. Меняется сразу по нажатию, пока сервер ещё запускается или закрывается.
+    var isOn: Bool { isOnAir || state == .starting || restartAfterStop }
+
     // MARK: - Действия
 
     /// Новая папка сразу включает трансляцию.
@@ -52,14 +56,12 @@ final class Server: ObservableObject {
         folder = url
         error = nil
         UserDefaults.standard.set(url.path, forKey: "folder")
-        switch state {
-        case .stopped: start()
-        case .running, .starting: restart()
-        case .stopping: restartAfterStop = true // поднимется с новой папкой, как только старый закроется
-        }
+        if state == .running || state == .starting { restart() } else { start() }
     }
 
     func start() {
+        // Прошлый ещё закрывается: новый поднимется сразу после него.
+        if state == .stopping { restartAfterStop = true; return }
         guard state == .stopped, let folder else { return }
         error = nil
         counts = nil
@@ -131,9 +133,19 @@ final class Server: ObservableObject {
     }
 
     func stop() {
+        restartAfterStop = false
+        isOnAir = false
+        terminate()
+    }
+
+    private func restart() {
+        restartAfterStop = true
+        terminate()
+    }
+
+    private func terminate() {
         guard let process, state == .running || state == .starting else { return }
         state = .stopping
-        if !restartAfterStop { isOnAir = false }
         process.terminate()
         let pid = process.processIdentifier
         Task {
@@ -149,11 +161,6 @@ final class Server: ObservableObject {
         let deadline = Date().addingTimeInterval(3)
         while process.isRunning, Date() < deadline { usleep(50_000) }
         if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-    }
-
-    private func restart() {
-        restartAfterStop = true
-        stop()
     }
 
     // MARK: - Наблюдение

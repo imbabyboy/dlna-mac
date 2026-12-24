@@ -6,28 +6,29 @@ struct ContentView: View {
     let togglePin: () -> Void
     let chooseFolder: () -> Void
 
+    /// Серый как у «Выбрать…». Задан почти белым, потому что macOS сильно затемняет цвет кнопки.
+    private let stopGray = Color(.sRGB, white: 0.93, opacity: 1)
+
     var body: some View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
                 TVIcon(isOn: server.isOnAir, action: toggle)
-                    .disabled(!canToggle)
                 HStack(spacing: 7) {
-                    Circle().fill(statusColor).frame(width: 9, height: 9)
-                    Text(statusText).font(.title3.weight(.semibold))
+                    Circle().fill(TVShape.line(server.isOnAir ? 1 : 0)).frame(width: 9, height: 9)
+                    Text(server.isOnAir ? "Работает" : "Выключен").font(.title3.weight(.semibold))
                 }
             }
 
             folderRow
 
             Button(action: toggle) {
-                Text(server.folder == nil ? "Выбрать папку" : isOn ? "Остановить" : "Запустить").frame(maxWidth: .infinity)
+                Text(server.folder == nil ? "Выбрать папку" : server.isOn ? "Остановить сервер" : "Запустить сервер").frame(maxWidth: .infinity)
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
-            .tint(isOn ? .red : .accentColor)
+            .tint(server.isOn ? stopGray : .accentColor)
             .keyboardShortcut(.defaultAction)
             .hoverBrighten()
-            .disabled(!canToggle)
 
             footer
                 .font(.callout)
@@ -51,7 +52,7 @@ struct ContentView: View {
 
     private var folderRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "folder.fill").foregroundColor(.accentColor).font(.title2)
+            Image(systemName: "folder.fill").foregroundColor(TVShape.line(0)).font(.title2)
             VStack(alignment: .leading, spacing: 1) {
                 Text(server.folder?.lastPathComponent ?? "Выберите папку").lineLimit(1)
                 if let folder = server.folder {
@@ -79,7 +80,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(ChipButtonStyle())
             }
-        } else if server.state == .running {
+        } else if server.isOnAir {
             VStack(spacing: 1) {
                 Text("На телевизоре откройте источник «\(server.name)»")
                 if let counts = server.counts {
@@ -93,43 +94,25 @@ struct ContentView: View {
         }
     }
 
-    private var canToggle: Bool { server.state != .stopping }
-    private var isOn: Bool { server.state != .stopped }
-
-    private var statusText: String {
-        switch server.state {
-        case .stopped: return "Выключен"
-        case .starting: return "Запускается…"
-        case .running: return "Работает"
-        case .stopping: return "Останавливается…"
-        }
-    }
-
-    private var statusColor: Color {
-        switch server.state {
-        case .stopped: return .gray
-        case .starting, .stopping: return .orange
-        case .running: return .green
-        }
-    }
-
     private func toggle() {
-        if server.folder == nil { chooseFolder() } else if isOn { server.stop() } else { server.start() }
+        if server.folder == nil { chooseFolder() } else if server.isOn { server.stop() } else { server.start() }
     }
 }
 
-/// Булавка, как в плеере Babushkin Jam: нажата и жёлтая — программа закреплена в строке меню, отжата — отдельное окно.
+/// Булавка, как в плеере Babushkin Jam: нажата (стоит ровно, с подложкой) — программа закреплена
+/// в строке меню, отжата (наклонена, кончик на 7–8 часов) — отдельное окно.
 private struct PinButton: View {
     let isPinned: Bool
     let action: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             PinShape()
-                .stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                .stroke(isPinned ? Color.primary : .secondary, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
                 .frame(width: 15, height: 15)
+                .rotationEffect(.degrees(isPinned ? 0 : 45))
+                .animation(.spring(response: 0.35, dampingFraction: 0.6), value: isPinned)
                 .frame(width: 26, height: 26)
                 .background(RoundedRectangle(cornerRadius: 8)
                     .fill(Color.primary.opacity(isPinned ? (hovering ? 0.18 : 0.1) : hovering ? 0.1 : 0))
@@ -141,12 +124,6 @@ private struct PinButton: View {
         .help(isPinned ? "Открепить от строки меню" : "Закрепить в строке меню")
         .accessibilityLabel("Закрепить в строке меню")
         .accessibilityValue(isPinned ? "включено" : "выключено")
-    }
-
-    private var color: Color {
-        guard isPinned else { return .secondary }
-        // На светлом фоне чистый жёлтый не виден.
-        return colorScheme == .dark ? Color(.sRGB, red: 1, green: 0.86, blue: 0.3) : Color(.sRGB, red: 0.8, green: 0.58, blue: 0)
     }
 }
 

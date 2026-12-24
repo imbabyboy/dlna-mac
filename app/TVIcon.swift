@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Телевизор в панели: оживает под курсором, по клику включает и выключает трансляцию.
-/// В покое это обычный символ «tv», у включённого внутри «плей», эталон — docs/tv-icon-*.png. Всё движение возвращается ровно в исходный вид.
+/// Рисунок — в TVShape, эталон — docs/tv-icon-*.png. Всё движение возвращается ровно в исходный вид.
 struct TVIcon: View {
     let isOn: Bool
     let action: () -> Void
@@ -15,7 +15,7 @@ struct TVIcon: View {
 
     var body: some View {
         Button(action: action) {
-            TwoToneTV(green: isOn ? 1 : 0)
+            TVPicture(on: isOn ? 1 : 0)
                 .animation(.easeInOut(duration: 0.5), value: isOn)
                 .modifier(IconMotion(wiggle: wiggles, jump: jumps, sigh: sighs))
                 .scaleEffect(hovering && !reduceMotion ? 1.07 : 1)
@@ -40,29 +40,19 @@ struct TVIcon: View {
     }
 }
 
-/// Серый и зелёный символы друг над другом. Сумма почти не проседает по яркости, поэтому цвет перетекает без мигания.
-/// «Плей» в центре экрана проявляется и вырастает вместе с зелёным.
-private struct TwoToneTV: View, Animatable {
-    var green: Double
+/// Тот же телевизор, что в строке меню и на иконке программы.
+private struct TVPicture: View, Animatable {
+    var on: Double
     var animatableData: Double {
-        get { green }
-        set { green = newValue }
+        get { on }
+        set { on = newValue }
     }
 
     var body: some View {
-        ZStack {
-            symbol.foregroundColor(.secondary).opacity(1 - green * green)
-            symbol.foregroundColor(.green).opacity(1 - (1 - green) * (1 - green))
-            PlayShape().fill(Color.green)
-                .frame(width: 15, height: 17)
-                .scaleEffect(0.4 + 0.6 * green)
-                .opacity(green)
-                .offset(x: 1, y: -4)
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(TVShape.layers(on: on).enumerated()), id: \.offset) { $1.path.fill($1.color) }
         }
-    }
-
-    private var symbol: some View {
-        Image(systemName: "tv").font(.system(size: 44, weight: .light))
+        .frame(width: TVShape.size.width, height: TVShape.size.height)
     }
 }
 
