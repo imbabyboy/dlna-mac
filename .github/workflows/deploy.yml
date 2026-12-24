@@ -1,5 +1,6 @@
 # Автодеплой на netgrid при пуше в main (= мерж MR): программа собирается на раннере с macOS,
-# на сервер уходят страница, установщик и архив, а .dmg — в релиз с номером из app/Info.plist. На MR — только сборка.
+# на сервер уходят страница, установщик и архив, а .dmg — в релиз с номером из app/Info.plist. На MR — только сборка
+# и проверка установки.
 # Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
 name: Deploy
 on:
@@ -29,6 +30,14 @@ jobs:
           key: server-${{ hashFiles('scripts/build-server.sh', 'vendor/patches/*', 'vendor/src/SHA256SUMS') }}
 
       - run: scripts/build.sh ${{ github.event_name == 'pull_request' && '--site' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: |
+            dist/DLNA.tar.xz
+            site/mac
+          retention-days: 3
 
       - name: Логи сборки сервера
         if: failure()
@@ -66,3 +75,50 @@ jobs:
           else
             gh release create "v$v" dist/DLNA.dmg dist/DLNA.tar.xz --target "$GITHUB_SHA" --title "DLNA v$v" --notes-file notes.md
           fi
+
+  # Ставим той же командой, что и люди, на чистые Mac: без Homebrew, Xcode и пароля.
+  # На MR — свежую сборку, после выкладки — с сайта.
+  install:
+    needs: deploy
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26] # старше у GitHub нет
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: site
+
+      - name: Спрятать Homebrew, инструменты разработчика и sudo
+        run: |
+          for d in /opt/homebrew /usr/local/Cellar /usr/local/opt /usr/local/bin /Library/Developer/CommandLineTools /Applications/Xcode*.app; do
+            [ ! -e "$d" ] || sudo mv "$d" "$d.hidden"
+          done
+          # Как на обычном Mac: у администратора sudo спрашивает пароль.
+          sudo sh -c 'rm -f /etc/sudoers.d/*; printf "root ALL=(ALL) ALL\n%%admin ALL=(ALL) ALL\n" > /etc/sudoers'
+          sudo -k
+          if sudo -n true 2>/dev/null; then echo "sudo всё ещё без пароля"; exit 1; fi
+
+      - name: Установка и запуск
+        env:
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+          PR: ${{ github.event_name == 'pull_request' && '1' || '' }}
+        run: |
+          sw_vers; uname -m
+          BASE=https://dlna.babushkin-jam.store
+          if [ -n "$PR" ]; then
+            mkdir www; mv dist/DLNA.tar.xz site/mac www/; BASE="file://$PWD/www"
+          fi
+          curl -fsSL "$BASE/mac" | DLNA_BASE="$BASE" bash
+          sleep 5
+          app=/Applications/DLNA.app; [ -d "$app" ] || app="$HOME/Applications/DLNA.app"
+          pgrep -fl "$app/Contents/MacOS/DLNA"
+          t=$(mktemp -d); mkdir "$t/media" "$t/cache"; cp /System/Library/Sounds/Ping.aiff "$t/media/"
+          printf 'media_dir=%s\ndb_dir=%s\nport=8299\nfriendly_name=test\n' "$t/media" "$t/cache" > "$t/conf"
+          "$app/Contents/MacOS/minidlnad" -f "$t/conf" -P "$t/pid" -R -S > "$t/log" 2>&1 &
+          for _ in $(seq 20); do curl -fs http://127.0.0.1:8299/ -o "$t/page" && break; sleep 1; done
+          grep -o 'MiniDLNA [0-9.]*' "$t/page" || { cat "$t/log"; exit 1; }
