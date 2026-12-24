@@ -7,9 +7,8 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
-                Image(systemName: "tv")
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundColor(server.state == .running ? .green : .secondary)
+                TVIcon(isOn: server.isOnAir, action: toggle)
+                    .disabled(!canToggle)
                 HStack(spacing: 7) {
                     Circle().fill(statusColor).frame(width: 9, height: 9)
                     Text(statusText).font(.title3.weight(.semibold))
@@ -26,7 +25,7 @@ struct ContentView: View {
             .tint(isOn ? .red : .accentColor)
             .keyboardShortcut(.defaultAction)
             .hoverBrighten()
-            .disabled(server.folder == nil || server.state == .stopping)
+            .disabled(!canToggle)
 
             footer
                 .font(.callout)
@@ -34,13 +33,15 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 54, alignment: .top)
 
-            Divider()
-            Button("Выйти") { NSApp.terminate(nil) }
-                .buttonStyle(RowButtonStyle())
-                .keyboardShortcut("q")
-                .padding(.vertical, -8)
+            // Отступ над «Выйти» такой же, как под ней до края панели.
+            VStack(spacing: 8) {
+                Divider()
+                Button("Выйти") { NSApp.terminate(nil) }
+                    .buttonStyle(RowButtonStyle())
+                    .keyboardShortcut("q")
+            }
         }
-        .padding(EdgeInsets(top: 20, leading: 24, bottom: 16, trailing: 24))
+        .padding(EdgeInsets(top: 20, leading: 24, bottom: 8, trailing: 24))
         .frame(width: 380)
         .fixedSize()
     }
@@ -65,7 +66,7 @@ struct ContentView: View {
         if let error = server.error {
             Text(error).foregroundColor(.red).textSelection(.enabled)
         } else if server.networkBlocked {
-            VStack(spacing: 6) {
+            VStack(spacing: 3) {
                 Text("Разреши DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
                 Button("Открыть настройки") {
                     NSWorkspace.shared.open(URL(string:
@@ -83,6 +84,7 @@ struct ContentView: View {
         }
     }
 
+    private var canToggle: Bool { server.folder != nil && server.state != .stopping }
     private var isOn: Bool { server.state != .stopped }
 
     private var statusText: String {
