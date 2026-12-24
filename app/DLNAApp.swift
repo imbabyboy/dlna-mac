@@ -30,8 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = NSHostingController(
             rootView: ContentView(server: server, chooseFolder: { [weak self] in self?.chooseFolder() }))
 
-        stateObserver = server.$state.sink { [weak self] state in
-            let isOn = state == .running
+        stateObserver = server.$isOnAir.sink { [weak self] isOn in
             self?.item?.button?.image = StatusIcon.image(isOn: isOn)
             self?.item?.button?.toolTip = isOn ? "DLNA: трансляция включена" : "DLNA: трансляция выключена"
         }

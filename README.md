@@ -15,6 +15,8 @@ curl -fsSL https://dlna.babushkin-jam.store/mac | bash
 
 - `app/` — значок в строке меню (серый кружок, с зелёной точкой — трансляция включена) и панель на SwiftUI. `Server.swift` пишет конфиг, запускает и останавливает вшитый `minidlnad`, перезапускает
   его при смене сети и показывает число найденных файлов.
+- `app/TVIcon.swift` — живая иконка телевизора: качается под курсором, по клику включает и выключает. В покое должна
+  совпадать с эталоном `docs/tv-icon-off.png` и `docs/tv-icon-on.png`.
 - `vendor/` — minidlna 1.3.3 со статически вшитыми ffmpeg, libjpeg и др. `patches/ffmpeg7.patch` — из Fedora,
   `patches/macos.patch` — наш: кавычки в `rm -rf` (иначе путь с пробелом удаляет не то), сборка kqueue и общий порт обнаружения (`SO_REUSEPORT`).
 - Настройки, база и лог у пользователя — `~/Library/Application Support/DLNA/`.

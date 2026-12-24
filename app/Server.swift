@@ -7,6 +7,8 @@ final class Server: ObservableObject {
     enum State { case stopped, starting, running, stopping }
 
     @Published private(set) var state: State = .stopped
+    /// Включено с точки зрения человека. Не гаснет, пока сервер сам перезапускается: новая папка, сеть, разрешение.
+    @Published private(set) var isOnAir = false
     @Published private(set) var folder: URL?
     @Published private(set) var error: String?
     @Published private(set) var counts: String?
@@ -125,6 +127,7 @@ final class Server: ObservableObject {
     func stop() {
         guard let process, state == .running || state == .starting else { return }
         state = .stopping
+        if !restartAfterStop { isOnAir = false }
         process.terminate()
         let pid = process.processIdentifier
         Task {
@@ -163,8 +166,10 @@ final class Server: ObservableObject {
         if expected, restartAfterStop {
             restartAfterStop = false
             start()
+            if state == .stopped { isOnAir = false } // не поднялся
         } else if !expected {
             restartAfterStop = false
+            isOnAir = false
             let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
             if log.contains("bind(udp): Address already in use") {
                 error = "На этом Mac уже работает другой DLNA-сервер. Останови его и запусти снова."
@@ -185,7 +190,10 @@ final class Server: ObservableObject {
             // Доступ разрешили: перезапуск сразу объявит сервер телевизору.
             if state == .running, networkBlocked, Self.canReachLocalNetwork() { restart(); return }
             if let (data, _) = try? await session.data(from: url), !Task.isCancelled {
-                if state == .starting { state = .running }
+                if state == .starting {
+                    state = .running
+                    isOnAir = true
+                }
                 let html = String(decoding: data, as: UTF8.self)
                 func count(_ label: String) -> String {
                     guard let range = html.range(of: "\(label) files</td><td>") else { return "0" }
