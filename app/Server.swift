@@ -1,0 +1,251 @@
+import AppKit
+import Network
+
+/// Управляет вшитым minidlnad: пишет конфиг, запускает, следит, останавливает.
+@MainActor
+final class Server: ObservableObject {
+    enum State { case stopped, starting, running, stopping }
+
+    @Published private(set) var state: State = .stopped
+    @Published private(set) var folder: URL?
+    @Published private(set) var error: String?
+    @Published private(set) var counts: String?
+
+    /// Под этим именем сервер виден на телевизоре.
+    let name = (Host.current().localizedName ?? "Mac")
+        .replacingOccurrences(of: "\n", with: " ")
+
+    private var process: Process?
+    private var poller: Task<Void, Never>?
+    private var activity: NSObjectProtocol?
+    private var usedInterfaces: [String] = []
+    private var restartAfterStop = false
+    private let pathMonitor = NWPathMonitor()
+    private let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/minidlnad")
+    private let support = FileManager.default
+        .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("DLNA", isDirectory: true)
+
+    private var pidFile: URL { support.appendingPathComponent("minidlna.pid") }
+    private var logFile: URL { support.appendingPathComponent("minidlna.log") }
+
+    init() {
+        if let path = UserDefaults.standard.string(forKey: "folder") {
+            folder = URL(fileURLWithPath: path, isDirectory: true)
+        }
+        killLeftover()
+        pathMonitor.pathUpdateHandler = { [weak self] _ in
+            Task { @MainActor in self?.networkChanged() }
+        }
+        pathMonitor.start(queue: .main)
+    }
+
+    // MARK: - Действия
+
+    func choose(_ url: URL) {
+        folder = url
+        error = nil
+        UserDefaults.standard.set(url.path, forKey: "folder")
+        if state == .running || state == .starting { restart() }
+    }
+
+    func start() {
+        guard state == .stopped, let folder else { return }
+        error = nil
+        counts = nil
+
+        guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil else {
+            error = "Папка недоступна. Возможно, диск отключён или нет разрешения. Выбери папку ещё раз."
+            return
+        }
+        let interfaces = Self.lanInterfaces()
+        guard !interfaces.isEmpty else {
+            error = "Нет подключения к сети. Подключись к тому же Wi-Fi, что и телевизор."
+            return
+        }
+        guard let port = (8200...8230).first(where: Self.isPortFree) else {
+            error = "Порты 8200–8230 заняты другими программами."
+            return
+        }
+
+        do {
+            let config = support.appendingPathComponent("minidlna.conf")
+            try FileManager.default.createDirectory(
+                at: support.appendingPathComponent("cache"), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: logFile.path, contents: nil)
+            let log = try FileHandle(forWritingTo: logFile)
+            try """
+            media_dir=\(folder.path)
+            friendly_name=\(name)
+            db_dir=\(support.path)/cache
+            log_level=general,artwork,database,inotify,scanner,metadata,http,ssdp,tivo=error
+            network_interface=\(interfaces.map(\.name).joined(separator: ","))
+            port=\(port)
+            uuid=\(serverID())
+            inotify=yes
+            notify_interval=300
+
+            """.write(to: config, atomically: true, encoding: .utf8)
+
+            // Сервер держит открытой каждую подпапку, а у программ из Finder лимит всего 256.
+            var limit = rlimit()
+            getrlimit(RLIMIT_NOFILE, &limit)
+            limit.rlim_cur = min(limit.rlim_max, 10240)
+            setrlimit(RLIMIT_NOFILE, &limit)
+
+            let process = Process()
+            process.executableURL = binary
+            // -R — собрать список файлов заново, -S — не уходить в фон, лог в stdout.
+            process.arguments = ["-f", config.path, "-P", pidFile.path, "-R", "-S"]
+            process.standardOutput = log
+            process.standardError = log
+            process.terminationHandler = { [weak self] finished in
+                Task { @MainActor in self?.didExit(finished) }
+            }
+            try process.run()
+            self.process = process
+        } catch {
+            self.error = "Не удалось запустить сервер: \(error.localizedDescription)"
+            return
+        }
+
+        state = .starting
+        usedInterfaces = interfaces.map { $0.name + $0.address }
+        // Пока сервер работает, Mac сам не засыпает — иначе фильм оборвётся.
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled], reason: "DLNA-сервер работает")
+        poller = Task { [weak self] in await self?.poll(port: port) }
+    }
+
+    func stop() {
+        guard let process, state == .running || state == .starting else { return }
+        state = .stopping
+        process.terminate()
+        let pid = process.processIdentifier
+        Task {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if self.process === process, process.isRunning { kill(pid, SIGKILL) }
+        }
+    }
+
+    func stopAndWait() {
+        guard let process else { return }
+        process.terminationHandler = nil
+        process.terminate()
+        let deadline = Date().addingTimeInterval(3)
+        while process.isRunning, Date() < deadline { usleep(50_000) }
+        if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+    }
+
+    private func restart() {
+        restartAfterStop = true
+        stop()
+    }
+
+    // MARK: - Наблюдение
+
+    private func didExit(_ finished: Process) {
+        guard finished === process else { return }
+        let expected = state == .stopping
+        process = nil
+        poller?.cancel()
+        poller = nil
+        counts = nil
+        if let activity { ProcessInfo.processInfo.endActivity(activity) }
+        activity = nil
+        state = .stopped
+        if expected, restartAfterStop {
+            restartAfterStop = false
+            start()
+        } else if !expected {
+            restartAfterStop = false
+            let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
+            let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
+            error = "Сервер неожиданно остановился.\(last)"
+        }
+    }
+
+    /// Страница состояния minidlna: отвечает — сервер готов; на ней же число найденных файлов.
+    private func poll(port: Int) async {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 3
+        let session = URLSession(configuration: config)
+        let url = URL(string: "http://127.0.0.1:\(port)/")!
+        while !Task.isCancelled {
+            if let (data, _) = try? await session.data(from: url), !Task.isCancelled {
+                if state == .starting { state = .running }
+                let html = String(decoding: data, as: UTF8.self)
+                func count(_ label: String) -> String {
+                    guard let range = html.range(of: "\(label) files</td><td>") else { return "0" }
+                    return String(html[range.upperBound...].prefix(while: \.isNumber))
+                }
+                counts = "Видео: \(count("Video")) · Музыка: \(count("Audio")) · Фото: \(count("Image"))"
+            }
+            try? await Task.sleep(nanoseconds: state == .starting ? 300_000_000 : 3_000_000_000)
+        }
+    }
+
+    /// Сменился Wi-Fi или адрес: сервер привязан к старому, поэтому перезапускаем.
+    private func networkChanged() {
+        guard state == .running else { return }
+        let now = Self.lanInterfaces().map { $0.name + $0.address }
+        if !now.isEmpty, now != usedInterfaces { restart() }
+    }
+
+    /// Программа упала, а сервер остался — убираем его по pid-файлу, но только если это точно он.
+    private func killLeftover() {
+        guard let text = try? String(contentsOf: pidFile, encoding: .utf8),
+              let pid = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 else { return }
+        var buffer = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0,
+              String(cString: buffer).hasSuffix("DLNA.app/Contents/MacOS/minidlnad") else { return }
+        kill(pid, SIGTERM)
+    }
+
+    private func serverID() -> String {
+        if let id = UserDefaults.standard.string(forKey: "uuid") { return id }
+        let id = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(id, forKey: "uuid")
+        return id
+    }
+
+    // MARK: - Сеть
+
+    /// Wi-Fi и Ethernet с IPv4. VPN, AirDrop и прочие виртуальные сюда не попадают. Больше 4 minidlna не умеет.
+    private static func lanInterfaces() -> [(name: String, address: String)] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return [] }
+        defer { freeifaddrs(list) }
+        var result: [(name: String, address: String)] = []
+        for item in sequence(first: list, next: { $0?.pointee.ifa_next }) {
+            guard let item = item?.pointee, let address = item.ifa_addr,
+                  address.pointee.sa_family == UInt8(AF_INET),
+                  item.ifa_flags & UInt32(IFF_UP | IFF_RUNNING) == UInt32(IFF_UP | IFF_RUNNING) else { continue }
+            let name = String(cString: item.ifa_name)
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST)
+            let ip = String(cString: host)
+            guard name.hasPrefix("en"), !ip.hasPrefix("169.254."),
+                  !result.contains(where: { $0.name == name }) else { continue }
+            result.append((name, ip))
+        }
+        return Array(result.prefix(4))
+    }
+
+    private static func isPortFree(_ port: Int) -> Bool {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = in_port_t(port).bigEndian
+        address.sin_addr.s_addr = INADDR_ANY
+        return withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+            }
+        }
+    }
+}

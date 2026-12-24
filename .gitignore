@@ -1,0 +1,12 @@
+dist/
+vendor/src/*
+!vendor/src/SHA256SUMS
+vendor/work/
+vendor/out/
+.venv/
+.DS_Store
+*.log
+.env
+.vscode/*
+!.vscode/tasks.json
+!.vscode/extensions.json

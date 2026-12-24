@@ -1,0 +1,108 @@
+{
+  // Шаблон из скилла createProject. Префикс веток — dl.
+  // Cmd+Shift+B — список задач.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "detail": "Собрать и открыть DLNA.app",
+      "type": "shell",
+      "command": "scripts/build.sh --app && open dist/DLNA.app",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "build",
+      "detail": "dist/DLNA.app + dist/DLNA.dmg",
+      "type": "shell",
+      "command": "scripts/build.sh",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "проверка",
+      "detail": "Проверка типов Swift",
+      "type": "shell",
+      "command": "swiftc -typecheck -parse-as-library -target arm64-apple-macos12.0 app/*.swift",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "fetch",
+      "detail": "git fetch --prune",
+      "type": "shell",
+      "command": "git fetch --prune",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "checkout main",
+      "detail": "git checkout main && git pull",
+      "type": "shell",
+      "command": "git checkout main && git pull origin main",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "new branch",
+      "detail": "dl-<номер> от свежего main",
+      "type": "shell",
+      "command": "git fetch origin && git switch --no-track -c dl-${input:branchNumber} origin/main",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "checkout branch",
+      "detail": "git checkout dl-<номер>",
+      "type": "shell",
+      "command": "git checkout dl-${input:branchNumber}",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "git pull main",
+      "detail": "Подтянуть main в текущую ветку",
+      "type": "shell",
+      "command": "git pull origin main",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "git pull current",
+      "detail": "Пул текущей ветки",
+      "type": "shell",
+      "command": "GIT_BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD) && git pull origin ${GIT_BRANCH_NAME}",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "git push",
+      "detail": "Пуш текущей ветки",
+      "type": "shell",
+      "command": "GIT_BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD) && git push -u origin ${GIT_BRANCH_NAME}",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "git commit and push",
+      "detail": "git add . + коммит «<ветка> | сообщение» + пуш",
+      "type": "shell",
+      "command": "git add . && GIT_BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD) && git commit -m \"${GIT_BRANCH_NAME} | ${input:commitMessage}\" && git push -u origin ${GIT_BRANCH_NAME}",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "MR",
+      "detail": "Открыть MR текущей ветки в main (gh pr create --web)",
+      "type": "shell",
+      "command": "gh pr create --base main --fill --web",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ],
+  "inputs": [
+    { "id": "branchNumber", "type": "promptString", "description": "Номер ветки без префикса dl-", "default": "" },
+    { "id": "commitMessage", "type": "promptString", "description": "Сообщение коммита (ветка подставится сама)", "default": "" }
+  ]
+}

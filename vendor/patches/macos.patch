@@ -1,0 +1,30 @@
+--- a/minidlna.c	2023-05-31 11:25:59
++++ b/minidlna.c	2026-12-24 19:32:06
+@@ -401,7 +401,7 @@
+ 				ret, DB_VERSION);
+ 		sqlite3_close(db);
+ 
+-		snprintf(cmd, sizeof(cmd), "rm -rf %s/files.db %s/art_cache", db_path, db_path);
++		snprintf(cmd, sizeof(cmd), "rm -rf '%s/files.db' '%s/art_cache'", db_path, db_path);
+ 		if (system(cmd) != 0)
+ 			DPRINTF(E_FATAL, L_GENERAL, "Failed to clean old file cache!  Exiting...\n");
+ 
+@@ -910,7 +910,7 @@
+ 			SETFLAG(RESCAN_MASK);
+ 			break;
+ 		case 'R':
+-			snprintf(buf, sizeof(buf), "rm -rf %s/files.db %s/art_cache", db_path, db_path);
++			snprintf(buf, sizeof(buf), "rm -rf '%s/files.db' '%s/art_cache'", db_path, db_path);
+ 			if (system(buf) != 0)
+ 				DPRINTF(E_FATAL, L_GENERAL, "Failed to clean old file cache %s. EXITING\n", db_path);
+ 			break;
+--- a/kqueue.c	2023-05-31 11:25:59
++++ b/kqueue.c	2026-12-24 19:32:06
+@@ -28,6 +28,7 @@
+ 
+ #include <sys/types.h>
+ #include <sys/event.h>
++#include <sys/time.h>
+ #include <assert.h>
+ #include <errno.h>
+ #include <stdlib.h>
