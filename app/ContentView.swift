@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var server: Server
+    @ObservedObject var pin: Pin
+    let togglePin: () -> Void
     let chooseFolder: () -> Void
 
     var body: some View {
@@ -33,16 +35,17 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 54, alignment: .top)
 
-            // Отступ над «Выйти» такой же, как под ней до края панели.
+            // Отступ над «Завершить» такой же, как под ней до края панели.
             VStack(spacing: 8) {
                 Divider()
-                Button("Выйти") { NSApp.terminate(nil) }
+                Button("Завершить") { NSApp.terminate(nil) }
                     .buttonStyle(RowButtonStyle())
                     .keyboardShortcut("q")
             }
         }
         .padding(EdgeInsets(top: 20, leading: 24, bottom: 8, trailing: 24))
         .frame(width: 380)
+        .overlay(PinButton(isPinned: pin.isPinned, action: togglePin).padding(8), alignment: .topTrailing)
         .fixedSize()
     }
 
@@ -112,6 +115,50 @@ struct ContentView: View {
 
     private func toggle() {
         if server.folder == nil { chooseFolder() } else if isOn { server.stop() } else { server.start() }
+    }
+}
+
+/// Булавка, как в плеере Babushkin Jam: нажата и жёлтая — программа закреплена в строке меню, отжата — отдельное окно.
+private struct PinButton: View {
+    let isPinned: Bool
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            PinShape()
+                .stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                .frame(width: 15, height: 15)
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.primary.opacity(isPinned ? (hovering ? 0.18 : 0.1) : hovering ? 0.1 : 0))
+                    .animation(.easeOut(duration: 0.12), value: hovering))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(isPinned ? "Открепить от строки меню" : "Закрепить в строке меню")
+        .accessibilityLabel("Закрепить в строке меню")
+        .accessibilityValue(isPinned ? "включено" : "выключено")
+    }
+
+    private var color: Color {
+        guard isPinned else { return .secondary }
+        // На светлом фоне чистый жёлтый не виден.
+        return colorScheme == .dark ? Color(.sRGB, red: 1, green: 0.86, blue: 0.3) : Color(.sRGB, red: 0.8, green: 0.58, blue: 0)
+    }
+}
+
+/// Контур булавки в сетке 24×24.
+private struct PinShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 12, y: 17))
+        path.addLine(to: CGPoint(x: 12, y: 22))
+        path.addLines([(9, 3), (15, 3), (14, 10), (17, 13), (17, 15), (7, 15), (7, 13), (10, 10)].map { CGPoint(x: $0.0, y: $0.1) })
+        path.closeSubpath()
+        return path.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 24, y: rect.height / 24))
     }
 }
 

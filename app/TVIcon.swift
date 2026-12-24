@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Телевизор в панели: оживает под курсором, по клику включает и выключает трансляцию.
-/// В покое это обычный символ «tv», эталон — docs/tv-icon-*.png. Всё движение возвращается ровно в исходный вид.
+/// В покое это обычный символ «tv», у включённого внутри «плей», эталон — docs/tv-icon-*.png. Всё движение возвращается ровно в исходный вид.
 struct TVIcon: View {
     let isOn: Bool
     let action: () -> Void
@@ -41,6 +41,7 @@ struct TVIcon: View {
 }
 
 /// Серый и зелёный символы друг над другом. Сумма почти не проседает по яркости, поэтому цвет перетекает без мигания.
+/// «Плей» в центре экрана проявляется и вырастает вместе с зелёным.
 private struct TwoToneTV: View, Animatable {
     var green: Double
     var animatableData: Double {
@@ -52,6 +53,11 @@ private struct TwoToneTV: View, Animatable {
         ZStack {
             symbol.foregroundColor(.secondary).opacity(1 - green * green)
             symbol.foregroundColor(.green).opacity(1 - (1 - green) * (1 - green))
+            PlayShape().fill(Color.green)
+                .frame(width: 15, height: 17)
+                .scaleEffect(0.4 + 0.6 * green)
+                .opacity(green)
+                .offset(x: 1, y: -4)
         }
     }
 
