@@ -41,12 +41,13 @@ enum TVShape {
         [(screen, fill(on)), (frame, line(on)), (stand, line(on)), (play.applying(growth(on)), line(1).opacity(on))]
     }
 
-    /// Для строки меню: телевизор одного цвета, меняется только «плей», он крупнее, иначе его не разглядеть.
-    /// На тёмной строке телевизор серый, на светлой почти чёрный; зелёный подобран под каждый.
+    /// Для строки меню. Выключен — только рамка с подставкой, включён — экран залит чуть светлее рамки и в нём «плей»,
+    /// он крупнее, иначе его не разглядеть. На светлой строке рамка почти чёрная.
     static func menuBarLayers(on: Double, isDarkBar: Bool) -> [(path: Path, color: Color)] {
         let gray = isDarkBar ? line(0) : rgb(0x28, 0x29, 0x29)
+        let light = isDarkBar ? rgb(0xB6, 0xB6, 0xBB) : fill(0)
         let green = isDarkBar ? rgb(0x0F, 0x7C, 0x2E) : line(1)
-        return [(screen, gray), (frame, gray), (stand, gray), (play.applying(growth(on, upTo: 1.4)), green.opacity(on))]
+        return [(screen, light.opacity(on)), (frame, gray), (stand, gray), (play.applying(growth(on, upTo: 1.4)), green.opacity(on))]
     }
 
     private static func growth(_ on: Double, upTo full: Double = 1) -> CGAffineTransform {
