@@ -75,15 +75,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// Значок в строке меню: серый кружок, а когда трансляция включена, в центре зелёная точка.
+/// Цвета те же, что у панели: её тёмный фон и её зелёный.
 enum StatusIcon {
+    private static let panelGray = NSColor(srgbRed: 0x29 / 255, green: 0x2C / 255, blue: 0x2F / 255, alpha: 1)
+    private static let panelGreen = NSColor(srgbRed: 0x6F / 255, green: 0xC8 / 255, blue: 0x56 / 255, alpha: 1)
+
     static func image(isOn: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            let ring = NSBezierPath(ovalIn: rect.insetBy(dx: 2, dy: 2))
-            ring.lineWidth = 2
-            NSColor.systemGray.setStroke()
-            ring.stroke()
+            // На тёмной строке меню тёмный кружок не виден, там он светлее.
+            let isDarkBar = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            (isDarkBar ? NSColor.systemGray : panelGray).setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1.5, dy: 1.5)).fill()
             if isOn {
-                NSColor.systemGreen.setFill()
+                panelGreen.setFill()
                 NSBezierPath(ovalIn: rect.insetBy(dx: 5.5, dy: 5.5)).fill()
             }
             return true

@@ -63,6 +63,14 @@ struct ContentView: View {
     @ViewBuilder private var footer: some View {
         if let error = server.error {
             Text(error).foregroundColor(.red).textSelection(.enabled)
+        } else if server.networkBlocked {
+            VStack(spacing: 6) {
+                Text("Разреши DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
+                Button("Открыть настройки") {
+                    NSWorkspace.shared.open(URL(string:
+                        "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)
+                }
+            }
         } else if server.state == .running {
             VStack(spacing: 4) {
                 Text("На телевизоре открой источник «\(server.name)»")

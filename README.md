@@ -16,7 +16,7 @@ curl -fsSL https://dlna.babushkin-jam.store/mac | bash
 - `app/` — значок в строке меню (серый кружок, с зелёной точкой — трансляция включена) и панель на SwiftUI. `Server.swift` пишет конфиг, запускает и останавливает вшитый `minidlnad`, перезапускает
   его при смене сети и показывает число найденных файлов.
 - `vendor/` — minidlna 1.3.3 со статически вшитыми ffmpeg, libjpeg и др. `patches/ffmpeg7.patch` — из Fedora,
-  `patches/macos.patch` — наш: кавычки в `rm -rf` (иначе путь с пробелом удаляет не то) и сборка kqueue.
+  `patches/macos.patch` — наш: кавычки в `rm -rf` (иначе путь с пробелом удаляет не то), сборка kqueue и общий порт обнаружения (`SO_REUSEPORT`).
 - Настройки, база и лог у пользователя — `~/Library/Application Support/DLNA/`.
 
 ## Сборка
