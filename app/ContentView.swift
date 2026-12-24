@@ -18,7 +18,7 @@ struct ContentView: View {
             folderRow
 
             Button(action: toggle) {
-                Text(isOn ? "Остановить" : "Запустить").frame(maxWidth: .infinity)
+                Text(server.folder == nil ? "Выбрать папку" : isOn ? "Остановить" : "Запустить").frame(maxWidth: .infinity)
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
@@ -50,11 +50,13 @@ struct ContentView: View {
         HStack(spacing: 10) {
             Image(systemName: "folder.fill").foregroundColor(.accentColor).font(.title2)
             VStack(alignment: .leading, spacing: 1) {
-                Text(server.folder?.lastPathComponent ?? "Папка не выбрана").lineLimit(1)
-                Text(server.folder.map { ($0.path as NSString).abbreviatingWithTildeInPath }
-                     ?? "Выбери папку с фильмами")
-                    .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(server.folder?.lastPathComponent ?? "Выберите папку").lineLimit(1)
+                if let folder = server.folder {
+                    Text((folder.path as NSString).abbreviatingWithTildeInPath)
+                        .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                }
             }
+            .frame(minHeight: 30)
             Spacer(minLength: 8)
             Button("Выбрать…", action: chooseFolder).buttonStyle(ChipButtonStyle())
         }
@@ -67,7 +69,7 @@ struct ContentView: View {
             Text(error).foregroundColor(.red).textSelection(.enabled)
         } else if server.networkBlocked {
             VStack(spacing: 3) {
-                Text("Разреши DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
+                Text("Разрешите DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
                 Button("Открыть настройки") {
                     NSWorkspace.shared.open(URL(string:
                         "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)
@@ -76,7 +78,7 @@ struct ContentView: View {
             }
         } else if server.state == .running {
             VStack(spacing: 1) {
-                Text("На телевизоре открой источник «\(server.name)»")
+                Text("На телевизоре откройте источник «\(server.name)»")
                 if let counts = server.counts {
                     Button(counts) { if let folder = server.folder { NSWorkspace.shared.open(folder) } }
                         .buttonStyle(RowButtonStyle(fullWidth: false))
@@ -88,7 +90,7 @@ struct ContentView: View {
         }
     }
 
-    private var canToggle: Bool { server.folder != nil && server.state != .stopping }
+    private var canToggle: Bool { server.state != .stopping }
     private var isOn: Bool { server.state != .stopped }
 
     private var statusText: String {
@@ -108,7 +110,9 @@ struct ContentView: View {
         }
     }
 
-    private func toggle() { isOn ? server.stop() : server.start() }
+    private func toggle() {
+        if server.folder == nil { chooseFolder() } else if isOn { server.stop() } else { server.start() }
+    }
 }
 
 /// Цветная системная кнопка чуть светлеет под курсором.

@@ -46,11 +46,17 @@ final class Server: ObservableObject {
 
     // MARK: - Действия
 
+    /// Новая папка сразу включает трансляцию.
     func choose(_ url: URL) {
+        if url == folder, isOnAir { return }
         folder = url
         error = nil
         UserDefaults.standard.set(url.path, forKey: "folder")
-        if state == .running || state == .starting { restart() }
+        switch state {
+        case .stopped: start()
+        case .running, .starting: restart()
+        case .stopping: restartAfterStop = true // поднимется с новой папкой, как только старый закроется
+        }
     }
 
     func start() {
@@ -59,12 +65,12 @@ final class Server: ObservableObject {
         counts = nil
 
         guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil else {
-            error = "Папка недоступна. Возможно, диск отключён или нет разрешения. Выбери папку ещё раз."
+            error = "Папка недоступна. Возможно, диск отключён или нет разрешения. Выберите папку ещё раз."
             return
         }
         let interfaces = Self.lanInterfaces()
         guard !interfaces.isEmpty else {
-            error = "Нет подключения к сети. Подключись к тому же Wi-Fi, что и телевизор."
+            error = "Нет подключения к сети. Подключитесь к тому же Wi-Fi, что и телевизор."
             return
         }
         guard let port = (8200...8230).first(where: Self.isPortFree) else {
@@ -172,7 +178,7 @@ final class Server: ObservableObject {
             isOnAir = false
             let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
             if log.contains("bind(udp): Address already in use") {
-                error = "На этом Mac уже работает другой DLNA-сервер. Останови его и запусти снова."
+                error = "На этом Mac уже работает другой DLNA-сервер. Остановите его и запустите снова."
             } else {
                 let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
                 error = "Сервер неожиданно остановился.\(last)"
