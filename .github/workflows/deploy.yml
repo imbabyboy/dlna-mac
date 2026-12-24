@@ -1,17 +1,17 @@
 # Автодеплой на netgrid при пуше в main (= мерж MR): программа собирается на раннере с macOS,
-# на сервер уходят страница, установщик и архив. На MR — только сборка.
+# на сервер уходят страница, установщик и архив, а .dmg — в релиз с номером из app/Info.plist. На MR — только сборка.
 # Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
 name: Deploy
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", ".vscode/**"]
+    paths-ignore: ["**.md", ".vscode/**", "docs/**", "LICENSE"]
   pull_request:
-    paths-ignore: ["**.md", ".vscode/**"]
+    paths-ignore: ["**.md", ".vscode/**", "docs/**", "LICENSE"]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # релиз; у MR из форков GitHub сам оставляет только чтение
 
 concurrency: ${{ github.event_name == 'pull_request' && format('check-{0}', github.ref) || 'deploy-dlna' }}
 
@@ -28,7 +28,7 @@ jobs:
           path: vendor/out
           key: server-${{ hashFiles('scripts/build-server.sh', 'vendor/patches/*', 'vendor/src/SHA256SUMS') }}
 
-      - run: scripts/build.sh --site
+      - run: scripts/build.sh ${{ github.event_name == 'pull_request' && '--site' || '' }}
 
       - name: Логи сборки сервера
         if: failure()
@@ -51,3 +51,18 @@ jobs:
       - name: Выкладка
         if: github.event_name != 'pull_request'
         run: deploy/deploy.sh
+
+      # Новая версия создаёт релиз, при той же версии заменяются файлы.
+      - name: Релиз
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(plutil -extract CFBundleShortVersionString raw app/Info.plist)
+          awk -v h="## $v" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          printf '\nУстановка или обновление командой:\n\n```sh\ncurl -fsSL https://dlna.babushkin-jam.store/mac | bash\n```\n' >> notes.md
+          if gh release view "v$v" >/dev/null 2>&1; then
+            gh release upload "v$v" dist/DLNA.dmg dist/DLNA.tar.xz --clobber
+          else
+            gh release create "v$v" dist/DLNA.dmg dist/DLNA.tar.xz --target "$GITHUB_SHA" --title "DLNA v$v" --notes-file notes.md
+          fi
