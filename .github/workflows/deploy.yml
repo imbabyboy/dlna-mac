@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-15-intel, macos-26]
+        os: [macos-15, macos-15-intel, macos-26] # старше у GitHub нет
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -98,7 +98,8 @@ jobs:
           for d in /opt/homebrew /usr/local/Cellar /usr/local/opt /usr/local/bin /Library/Developer/CommandLineTools /Applications/Xcode*.app; do
             [ ! -e "$d" ] || sudo mv "$d" "$d.hidden"
           done
-          sudo sh -c 'rm -f /etc/sudoers.d/*'
+          # Как на обычном Mac: у администратора sudo спрашивает пароль.
+          sudo sh -c 'rm -f /etc/sudoers.d/*; printf "root ALL=(ALL) ALL\n%%admin ALL=(ALL) ALL\n" > /etc/sudoers'
           sudo -k
           if sudo -n true 2>/dev/null; then echo "sudo всё ещё без пароля"; exit 1; fi
 
