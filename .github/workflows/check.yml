@@ -1,0 +1,28 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Только синтаксис: целиком программу собирает scripts/release.sh на Mac автора до коммита.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Скрипты
+        run: for f in scripts/*.sh deploy/*.sh site/mac; do bash -n "$f"; done
+
+      - name: Swift
+        run: swiftc -frontend -parse app/*.swift
+
+      - name: Версия есть в CHANGELOG.md
+        run: |
+          v=$(python3 -c "import plistlib; print(plistlib.load(open('app/Info.plist','rb'))['CFBundleShortVersionString'])")
+          grep -qx "## $v" CHANGELOG.md

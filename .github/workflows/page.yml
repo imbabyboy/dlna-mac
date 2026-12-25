@@ -1,0 +1,36 @@
+# Страница и установщик /mac. Архив программы выкладывает scripts/release.sh.
+# Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
+name: Page
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "app/icon.svg", "deploy/deploy.sh"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-dlna
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: SSH
+        env:
+          HOST: ${{ secrets.HOST }}
+          USERNAME: ${{ secrets.USERNAME }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps-netgrid\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$HOST" "$USERNAME" > ~/.ssh/config
+
+      - run: deploy/deploy.sh --page

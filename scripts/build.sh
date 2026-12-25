@@ -1,13 +1,18 @@
 #!/bin/bash
 # Собирает dist/DLNA.app, dist/DLNA.dmg и dist/DLNA.tar.xz для установки командой (Apple Silicon + Intel, macOS 12+).
 #   scripts/build.sh --app    только .app
-#   scripts/build.sh --site   .app и .tar.xz, без DMG (так собирает GitHub Actions)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"; APP="$DIST/DLNA.app"; DMG="$DIST/DLNA.dmg"; TAR="$DIST/DLNA.tar.xz"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
-[ -x "$ROOT/vendor/out/minidlnad" ] || "$ROOT/scripts/build-server.sh"
+# Сервер собирается пару минут, поэтому заново — только если изменились его исходники, патчи или сам скрипт.
+KEY="$(cd "$ROOT" && cat scripts/build-server.sh vendor/patches/* vendor/src/SHA256SUMS | shasum -a 256 | cut -d' ' -f1)"
+if [ ! -x "$ROOT/vendor/out/minidlnad" ] || [ "$(cat "$ROOT/vendor/out/key" 2>/dev/null)" != "$KEY" ]; then
+  echo "Собираю сервер, это пара минут…"
+  "$ROOT/scripts/build-server.sh"
+  echo "$KEY" > "$ROOT/vendor/out/key"
+fi
 
 rm -rf "$APP" "$DMG" "$TAR"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses"
@@ -31,7 +36,6 @@ codesign --verify --deep --strict "$APP"
 [ "${1:-}" = --app ] && { echo "Готово: $APP"; exit 0; }
 
 COPYFILE_DISABLE=1 tar -cJf "$TAR" -C "$DIST" DLNA.app & T=$!
-[ "${1:-}" = --site ] && { wait $T; echo "Готово: $TAR"; exit 0; }
 DMGBUILD="$ROOT/.venv/bin/dmgbuild"
 [ -x "$DMGBUILD" ] || { python3 -m venv "$ROOT/.venv"; "$ROOT/.venv/bin/pip" install -q dmgbuild; }
 "$DMGBUILD" -s "$ROOT/scripts/dmg-settings.py" -D app="$APP" -D readme="$ROOT/app/Как установить.txt" \

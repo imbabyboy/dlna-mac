@@ -30,8 +30,21 @@ scripts/build-server.sh --server   # только minidlna, библиотеки
 
 Первый `build.sh` сам соберёт сервер, если его ещё нет.
 
-## Ветки и выкладка
+## Ветки и релизы
 
-Ветки `dl-N`, всё через pull request, в VS Code задачи — `Cmd+Shift+B`. Мерж в `main` запускает [Deploy](.github/workflows/deploy.yml): GitHub собирает программу на macOS, выкладывает её на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и обновляет релиз с номером из `app/Info.plist`. Меняете программу — поднимите версию там же и допишите [CHANGELOG.md](CHANGELOG.md).
+Ветки `dl-N`, всё через pull request, в VS Code задачи — `Cmd+Shift+B`.
 
-Руками то же самое: `scripts/build.sh && deploy/deploy.sh`.
+Релиз собирается и публикуется с Mac автора: машин с macOS у GitHub часто не хватает. Меняете программу — поднимите версию в `app/Info.plist`, допишите раздел в [CHANGELOG.md](CHANGELOG.md) и запустите задачу «git commit and push»:
+
+1. `scripts/release.sh build` собирает и проверяет программу. Не собралась — коммита не будет.
+2. Коммит и пуш.
+3. `scripts/release.sh publish` выкладывает её на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и создаёт [релиз](https://github.com/imbabyboy/dlna-mac/releases). С этой минуты у людей появляется кнопка «Обновить», мержа она не ждёт.
+
+Релиз с таким номером уже есть — шаги 1 и 3 пропускаются. Хотите закоммитить программу без релиза — обычный `git commit`.
+
+На GitHub:
+
+- [Check](.github/workflows/check.yml) — синтаксис на каждом pull request.
+- [Page](.github/workflows/page.yml) — страница и установщик при мерже в `main`, если они менялись.
+- [Install](.github/workflows/install.yml) — после релиза ставит программу с сайта на чистые Mac. Релиз не задерживает.
+- [Release](.github/workflows/release.yml) — запасной способ, вручную: тот же `scripts/release.sh` на машине GitHub.

@@ -14,7 +14,7 @@
     },
     {
       "label": "build",
-      "detail": "dist/DLNA.app + dist/DLNA.dmg",
+      "detail": "dist/DLNA.app, DLNA.dmg и DLNA.tar.xz",
       "type": "shell",
       "command": "scripts/build.sh",
       "problemMatcher": [],
@@ -94,9 +94,9 @@
     },
     {
       "label": "git commit and push",
-      "detail": "git add . + коммит «<ветка> | сообщение» + пуш",
+      "detail": "Добавление, сборка, коммит, пуш, сайт и релиз. Сборка упала — коммита нет; релиз с этой версией уже есть — без сборки",
       "type": "shell",
-      "command": "git add . && GIT_BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD) && git commit -m \"${GIT_BRANCH_NAME} | ${input:commitMessage}\" && git push -u origin ${GIT_BRANCH_NAME}",
+      "command": "git add . && scripts/release.sh build && GIT_BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD) && git commit -m \"${GIT_BRANCH_NAME} | ${input:commitMessage}\" && git push -u origin ${GIT_BRANCH_NAME} && scripts/release.sh publish",
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true }
     },

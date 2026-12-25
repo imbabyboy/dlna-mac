@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/imbabyboy/dlna-mac/releases"><img src="https://img.shields.io/github/v/release/imbabyboy/dlna-mac?label=release&color=2f5be0" alt="Последний релиз"></a>
-  <a href="https://github.com/imbabyboy/dlna-mac/actions/workflows/deploy.yml"><img src="https://github.com/imbabyboy/dlna-mac/actions/workflows/deploy.yml/badge.svg?branch=main" alt="Статус сборки"></a>
+  <a href="https://github.com/imbabyboy/dlna-mac/actions/workflows/check.yml"><img src="https://github.com/imbabyboy/dlna-mac/actions/workflows/check.yml/badge.svg?branch=main" alt="Статус проверки"></a>
   <a href="#что-нужно"><img src="https://img.shields.io/badge/macOS-12%2B-000000?logo=apple&logoColor=white" alt="macOS 12 и новее"></a>
   <a href="#что-нужно"><img src="https://img.shields.io/badge/Apple%20Silicon-Intel-555555" alt="Apple Silicon и Intel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Лицензия MIT"></a>

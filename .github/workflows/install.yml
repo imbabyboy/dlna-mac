@@ -1,0 +1,48 @@
+# Ставим с сайта той же командой, что и люди, на чистые Mac: без Homebrew, Xcode и пароля.
+# Идёт уже после релиза и ничего не задерживает. Задача без единого шага — у GitHub не нашлось Mac, это не ошибка.
+name: Install
+
+on:
+  release:
+    types: [published]
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26] # старше у GitHub нет
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Спрятать Homebrew, инструменты разработчика и sudo
+        run: |
+          for d in /opt/homebrew /usr/local/Cellar /usr/local/opt /usr/local/bin /Library/Developer/CommandLineTools /Applications/Xcode*.app; do
+            [ ! -e "$d" ] || sudo mv "$d" "$d.hidden"
+          done
+          # Как на обычном Mac: у администратора sudo спрашивает пароль.
+          sudo sh -c 'rm -f /etc/sudoers.d/*; printf "root ALL=(ALL) ALL\n%%admin ALL=(ALL) ALL\n" > /etc/sudoers'
+          sudo -k
+          if sudo -n true 2>/dev/null; then echo "sudo всё ещё без пароля"; exit 1; fi
+
+      - name: Установка и запуск
+        env:
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sw_vers; uname -m
+          curl -fsSL https://dlna.babushkin-jam.store/mac | bash
+          sleep 5
+          app=/Applications/DLNA.app; [ -d "$app" ] || app="$HOME/Applications/DLNA.app"
+          v=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"); echo "установлена $v"
+          [ -z "$TAG" ] || [ "$TAG" = "v$v" ]
+          pgrep -fl "$app/Contents/MacOS/DLNA"
+          t=$(mktemp -d); mkdir "$t/media" "$t/cache"; cp /System/Library/Sounds/Ping.aiff "$t/media/"
+          printf 'media_dir=%s\ndb_dir=%s\nport=8299\nfriendly_name=test\n' "$t/media" "$t/cache" > "$t/conf"
+          "$app/Contents/MacOS/minidlnad" -f "$t/conf" -P "$t/pid" -R -S > "$t/log" 2>&1 &
+          for _ in $(seq 20); do curl -fs http://127.0.0.1:8299/ -o "$t/page" && break; sleep 1; done
+          grep -o 'MiniDLNA [0-9.]*' "$t/page" || { cat "$t/log"; exit 1; }
