@@ -38,6 +38,7 @@ build_arch() {
   ( cd "$W/minidlna"
     patch -p1 < "$ROOT/vendor/patches/ffmpeg7.patch"
     patch -p1 < "$ROOT/vendor/patches/macos.patch"
+    patch -p1 < "$ROOT/vendor/patches/control.patch"
     export LIBS="-lavformat -lavcodec -lswresample -lavutil -lvorbis -logg -lFLAC -lid3tag -lexif -ljpeg -lsqlite3 -lz -liconv -lm"
     ./configure --host="$cpu-apple-darwin" --disable-nls
     make -j4 minidlnad ) >"$LOG/minidlna" 2>&1 || { echo "[$arch] minidlna не собралась: $LOG/minidlna"; return 1; }
