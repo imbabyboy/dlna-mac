@@ -3,8 +3,10 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var server: Server
     @ObservedObject var pin: Pin
+    @ObservedObject var updater: Updater
     let togglePin: () -> Void
     let chooseFolder: () -> Void
+    let update: () -> Void
 
     /// Серый как у «Выбрать…». Задан почти белым, потому что macOS сильно затемняет цвет кнопки.
     private let stopGray = Color(.sRGB, white: 0.93, opacity: 1)
@@ -39,9 +41,16 @@ struct ContentView: View {
             // Отступ над «Завершить» такой же, как под ней до края панели.
             VStack(spacing: 8) {
                 Divider()
-                Button("Завершить") { NSApp.terminate(nil) }
-                    .buttonStyle(RowButtonStyle())
-                    .keyboardShortcut("q")
+                HStack(spacing: 8) {
+                    if let updateTitle {
+                        Button(action: update) { Text(updateTitle).foregroundColor(.primary).monospacedDigit() }
+                            .buttonStyle(RowButtonStyle(filled: true))
+                            .help(updateHelp)
+                    }
+                    Button("Завершить") { NSApp.terminate(nil) }
+                        .buttonStyle(RowButtonStyle())
+                        .keyboardShortcut("q")
+                }
             }
         }
         .padding(EdgeInsets(top: 20, leading: 24, bottom: 8, trailing: 24))
@@ -92,6 +101,22 @@ struct ContentView: View {
         } else {
             Text("Телевизор и Mac должны быть в одной сети.").foregroundColor(.secondary)
         }
+    }
+
+    /// Нет обновления — нет и кнопки.
+    private var updateTitle: String? {
+        switch updater.state {
+        case .idle: return nil
+        case .available(let version): return "Обновить до \(version)"
+        case .downloading(let percent): return "Скачиваю \(percent)%"
+        case .installing: return "Устанавливаю…"
+        case .manual: return "Скачать обновление"
+        }
+    }
+
+    private var updateHelp: String {
+        if updater.state == .manual { return "Не получилось обновить. Откроется страница со свежей версией" }
+        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится"
     }
 
     private func toggle() {
@@ -181,12 +206,16 @@ private struct ChipButtonStyle: ButtonStyle {
 /// Анимируется только фон: текст при плавной смене цвета на полупрозрачной панели мерцает.
 private struct RowButtonStyle: ButtonStyle {
     var fullWidth = true
+    var filled = false
 
-    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration, fullWidth: fullWidth) }
+    func makeBody(configuration: Configuration) -> some View {
+        Row(configuration: configuration, fullWidth: fullWidth, filled: filled)
+    }
 
     private struct Row: View {
         let configuration: Configuration
         let fullWidth: Bool
+        let filled: Bool
         @State private var hovering = false
 
         var body: some View {
@@ -196,7 +225,7 @@ private struct RowButtonStyle: ButtonStyle {
                 .padding(.vertical, fullWidth ? 6 : 3)
                 .padding(.horizontal, fullWidth ? 0 : 8)
                 .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.18 : hovering ? 0.1 : 0))
+                    .fill(Color.primary.opacity((configuration.isPressed ? 0.18 : hovering ? 0.1 : 0) + (filled ? 0.08 : 0)))
                     .animation(.easeOut(duration: 0.12), value: hovering))
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 }
