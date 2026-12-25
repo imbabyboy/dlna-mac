@@ -26,7 +26,7 @@ struct FolderState {
     enum Change: Equatable { case updated(String), missing(String), removed(String), removedFolder(String) }
 
     /// Столько файл должен не меняться, чтобы сервер его перечитал.
-    static let quiet: TimeInterval = 10
+    static let quiet: TimeInterval = 5
 
     private var known: Listing
     private var pending: [String: TimeInterval] = [:]
