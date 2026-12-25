@@ -1,0 +1,53 @@
+# Запасной релиз, только вручную: тот же scripts/release.sh на машине GitHub.
+# Секреты: HOST, USERNAME, SSH_KEY, KNOWN_HOSTS.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: deploy-dlna
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # minidlna с библиотеками собирается несколько минут и почти не меняется.
+      - uses: actions/cache@v4
+        with:
+          path: vendor/out
+          key: server-${{ hashFiles('scripts/build-server.sh', 'vendor/patches/*', 'vendor/src/SHA256SUMS') }}
+
+      - run: scripts/release.sh build
+
+      - name: Логи сборки сервера
+        if: failure()
+        run: tail -n 40 vendor/work/*/log/* || true
+
+      - name: SSH
+        env:
+          HOST: ${{ secrets.HOST }}
+          USERNAME: ${{ secrets.USERNAME }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps-netgrid\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$HOST" "$USERNAME" > ~/.ssh/config
+
+      - run: scripts/release.sh
+
+  # Релиз, созданный токеном Actions, сам Install не запускает.
+  install:
+    needs: release
+    permissions: {}
+    uses: ./.github/workflows/install.yml

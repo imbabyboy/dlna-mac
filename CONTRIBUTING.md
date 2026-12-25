@@ -30,8 +30,13 @@ scripts/build-server.sh --server   # только minidlna, библиотеки
 
 Первый `build.sh` сам соберёт сервер, если его ещё нет.
 
-## Ветки и выкладка
+## Изменения и релизы
 
-Ветки `dl-N`, всё через pull request, в VS Code задачи — `Cmd+Shift+B`. Мерж в `main` запускает [Deploy](.github/workflows/deploy.yml): GitHub собирает программу на macOS, выкладывает её на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и обновляет релиз с номером из `app/Info.plist`. Меняете программу — поднимите версию там же и допишите [CHANGELOG.md](CHANGELOG.md).
+Изменения — через pull request. Если меняется программа, поднимите версию в `app/Info.plist` и допишите раздел в [CHANGELOG.md](CHANGELOG.md).
 
-Руками то же самое: `scripts/build.sh && deploy/deploy.sh`.
+```sh
+scripts/release.sh build   # собрать и проверить, ничего не публикуя
+scripts/release.sh         # из main: выложить на сайт и создать релиз
+```
+
+После релиза у пользователей появляется кнопка «Обновить». Уже выпущенную версию скрипт пропускает.

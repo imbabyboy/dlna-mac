@@ -1,6 +1,6 @@
 # Изменения
 
-Версия программы — `CFBundleShortVersionString` в `app/Info.plist`. Новая версия в `main` сама создаёт [релиз](https://github.com/imbabyboy/dlna-mac/releases).
+Версия программы — `CFBundleShortVersionString` в `app/Info.plist`. Готовые сборки — в [релизах](https://github.com/imbabyboy/dlna-mac/releases).
 
 ## 1.6
 

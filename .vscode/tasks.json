@@ -1,5 +1,4 @@
 {
-  // Шаблон из скилла createProject. Префикс веток — dl.
   // Cmd+Shift+B — список задач.
   "version": "2.0.0",
   "tasks": [
@@ -14,17 +13,17 @@
     },
     {
       "label": "build",
-      "detail": "dist/DLNA.app + dist/DLNA.dmg",
+      "detail": "dist/DLNA.app, DLNA.dmg и DLNA.tar.xz",
       "type": "shell",
       "command": "scripts/build.sh",
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true }
     },
     {
-      "label": "deploy",
-      "detail": "Выложить собранное на dlna.babushkin-jam.store",
+      "label": "release",
+      "detail": "Свежий main, сборка, сайт и релиз на GitHub. Эта версия уже выпущена — ничего не делает",
       "type": "shell",
-      "command": "deploy/deploy.sh",
+      "command": "git switch main && git pull origin main && scripts/release.sh",
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true }
     },
