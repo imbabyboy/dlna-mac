@@ -34,13 +34,15 @@ scripts/build-server.sh --server   # только minidlna, библиотеки
 
 Ветки `dl-N`, всё через pull request, в VS Code задачи — `Cmd+Shift+B`.
 
-Релиз собирается и публикуется с Mac автора: машин с macOS у GitHub часто не хватает. Меняете программу — поднимите версию в `app/Info.plist`, допишите раздел в [CHANGELOG.md](CHANGELOG.md) и запустите задачу «git commit and push»:
+Меняете программу — поднимите версию в `app/Info.plist` и допишите раздел в [CHANGELOG.md](CHANGELOG.md).
 
-1. `scripts/release.sh build` собирает и проверяет программу. Не собралась — коммита не будет.
-2. Коммит и пуш.
-3. `scripts/release.sh publish` выкладывает её на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и создаёт [релиз](https://github.com/imbabyboy/dlna-mac/releases). С этой минуты у людей появляется кнопка «Обновить», мержа она не ждёт.
+Релиз выходит сразу после мержа, но собирается на Mac автора: машин с macOS у GitHub часто не хватает.
 
-Релиз с таким номером уже есть — шаги 1 и 3 пропускаются. Хотите закоммитить программу без релиза — обычный `git commit`.
+1. В ветке со свежим `main`: `scripts/release.sh build` — собрать и проверить. Не собралась — не мержить.
+2. Мерж.
+3. Задача «release» или `git switch main && git pull && scripts/release.sh`: выкладывает программу на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и создаёт [релиз](https://github.com/imbabyboy/dlna-mac/releases). С этой минуты у людей появляется кнопка «Обновить».
+
+Версия уже выпущена — третий шаг ничего не делает.
 
 На GitHub:
 

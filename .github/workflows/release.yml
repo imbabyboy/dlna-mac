@@ -45,7 +45,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Host vps-netgrid\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$HOST" "$USERNAME" > ~/.ssh/config
 
-      - run: scripts/release.sh publish
+      - run: scripts/release.sh
 
   # Релиз, созданный токеном Actions, сам Install не запускает.
   install:
