@@ -30,23 +30,13 @@ scripts/build-server.sh --server   # только minidlna, библиотеки
 
 Первый `build.sh` сам соберёт сервер, если его ещё нет.
 
-## Ветки и релизы
+## Изменения и релизы
 
-Ветки `dl-N`, всё через pull request, в VS Code задачи — `Cmd+Shift+B`.
+Изменения — через pull request. Если меняется программа, поднимите версию в `app/Info.plist` и допишите раздел в [CHANGELOG.md](CHANGELOG.md).
 
-Меняете программу — поднимите версию в `app/Info.plist` и допишите раздел в [CHANGELOG.md](CHANGELOG.md).
+```sh
+scripts/release.sh build   # собрать и проверить, ничего не публикуя
+scripts/release.sh         # из main: выложить на сайт и создать релиз
+```
 
-Релиз выходит сразу после мержа, но собирается на Mac автора: машин с macOS у GitHub часто не хватает.
-
-1. В ветке со свежим `main`: `scripts/release.sh build` — собрать и проверить. Не собралась — не мержить.
-2. Мерж.
-3. Задача «release» или `git switch main && git pull && scripts/release.sh`: выкладывает программу на [dlna.babushkin-jam.store](https://dlna.babushkin-jam.store) и создаёт [релиз](https://github.com/imbabyboy/dlna-mac/releases). С этой минуты у людей появляется кнопка «Обновить».
-
-Версия уже выпущена — третий шаг ничего не делает.
-
-На GitHub:
-
-- [Check](.github/workflows/check.yml) — синтаксис на каждом pull request.
-- [Page](.github/workflows/page.yml) — страница и установщик при мерже в `main`, если они менялись.
-- [Install](.github/workflows/install.yml) — после релиза ставит программу с сайта на чистые Mac. Релиз не задерживает.
-- [Release](.github/workflows/release.yml) — запасной способ, вручную: тот же `scripts/release.sh` на машине GitHub.
+После релиза у пользователей появляется кнопка «Обновить». Уже выпущенную версию скрипт пропускает.

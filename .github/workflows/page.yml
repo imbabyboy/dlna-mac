@@ -1,5 +1,5 @@
 # Страница и установщик /mac. Архив программы выкладывает scripts/release.sh.
-# Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
+# Секреты: HOST, USERNAME, SSH_KEY, KNOWN_HOSTS.
 name: Page
 
 on:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Выкладывает страницу, установщик и архив программы на dlna.babushkin-jam.store (netgrid).
+# Выкладывает страницу, установщик и архив программы на dlna.babushkin-jam.store.
 #   deploy/deploy.sh          всё; архив берётся из dist/, поэтому сначала scripts/build.sh
 #   deploy/deploy.sh --page   только страница и установщик
 set -euo pipefail

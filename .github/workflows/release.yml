@@ -1,6 +1,5 @@
-# Запасной способ, только вручную (Actions → Release → Run workflow). Обычно релиз собирает и публикует
-# scripts/release.sh на Mac автора: машин macOS у GitHub часто не хватает. Здесь тот же скрипт.
-# Секреты: HOST, USERNAME, SSH_KEY (свой ключ dlna-actions), KNOWN_HOSTS (отпечаток netgrid).
+# Запасной релиз, только вручную: тот же scripts/release.sh на машине GitHub.
+# Секреты: HOST, USERNAME, SSH_KEY, KNOWN_HOSTS.
 name: Release
 
 on:

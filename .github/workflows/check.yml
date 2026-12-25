@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# Только синтаксис: целиком программу собирает scripts/release.sh на Mac автора.
+# Только синтаксис: целиком программу собирает scripts/release.sh.
 jobs:
   check:
     runs-on: ubuntu-latest
