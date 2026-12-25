@@ -22,7 +22,11 @@ final class Server: ObservableObject {
     private var process: Process?
     private var poller: Task<Void, Never>?
     private var activity: NSObjectProtocol?
+    private var watcher: FolderWatcher?
     private var usedInterfaces: [String] = []
+    /// Когда сервер падал. Поднимаем его сами, но не бесконечно.
+    private var crashes: [Date] = []
+    private var revival: Task<Void, Never>?
     /// Сервер закрывается, чтобы сразу подняться снова.
     @Published private var restartAfterStop = false
     private let pathMonitor = NWPathMonitor()
@@ -63,6 +67,7 @@ final class Server: ObservableObject {
         // Прошлый ещё закрывается: новый поднимется сразу после него.
         if state == .stopping { restartAfterStop = true; return }
         guard state == .stopped, let folder else { return }
+        revival?.cancel()
         error = nil
         counts = nil
 
@@ -97,7 +102,7 @@ final class Server: ObservableObject {
             network_interface=\(interfaces.map(\.name).joined(separator: ","))
             port=\(port)
             uuid=\(serverID())
-            inotify=yes
+            inotify=no
             notify_interval=300
 
             """.write(to: config, atomically: true, encoding: .utf8)
@@ -110,15 +115,20 @@ final class Server: ObservableObject {
 
             let process = Process()
             process.executableURL = binary
-            // -R — собрать список файлов заново, -S — не уходить в фон, лог в stdout.
-            process.arguments = ["-f", config.path, "-P", pidFile.path, "-R", "-S"]
+            // -R — собрать список файлов заново, -S — не уходить в фон, лог в stdout, -C — об изменениях в папке сообщаем мы.
+            process.arguments = ["-f", config.path, "-P", pidFile.path, "-R", "-S", "-C"]
+            var pipe: [Int32] = [0, 0]
+            guard Darwin.pipe(&pipe) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EMFILE) }
+            process.standardInput = FileHandle(fileDescriptor: pipe[0], closeOnDealloc: false)
             process.standardOutput = log
             process.standardError = log
             process.terminationHandler = { [weak self] finished in
                 Task { @MainActor in self?.didExit(finished) }
             }
-            try process.run()
+            do { try process.run() } catch { close(pipe[0]); close(pipe[1]); throw error }
+            close(pipe[0])
             self.process = process
+            watcher = FolderWatcher(folder: folder, output: pipe[1])
         } catch {
             self.error = "Не удалось запустить сервер: \(error.localizedDescription)"
             return
@@ -133,6 +143,8 @@ final class Server: ObservableObject {
     }
 
     func stop() {
+        revival?.cancel()
+        crashes = []
         restartAfterStop = false
         isOnAir = false
         terminate()
@@ -155,6 +167,7 @@ final class Server: ObservableObject {
     }
 
     func stopAndWait() {
+        revival?.cancel()
         guard let process else { return }
         process.terminationHandler = nil
         process.terminate()
@@ -171,6 +184,8 @@ final class Server: ObservableObject {
         process = nil
         poller?.cancel()
         poller = nil
+        watcher?.stop()
+        watcher = nil
         counts = nil
         networkBlocked = false
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
@@ -182,9 +197,11 @@ final class Server: ObservableObject {
             if state == .stopped { isOnAir = false } // не поднялся
         } else if !expected {
             restartAfterStop = false
-            isOnAir = false
             let log = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
-            if log.contains("bind(udp): Address already in use") {
+            let portTaken = log.contains("bind(udp): Address already in use")
+            if !portTaken, isOnAir, revive() { return }
+            isOnAir = false
+            if portTaken {
                 error = "На этом Mac уже работает другой DLNA-сервер. Остановите его и запустите снова."
             } else {
                 let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
@@ -193,16 +210,35 @@ final class Server: ObservableObject {
         }
     }
 
+    /// Работал и упал — поднимаем снова. Пять падений за десять минут — значит, дело не в случайности.
+    private func revive() -> Bool {
+        crashes = crashes.filter { $0.timeIntervalSinceNow > -600 } + [Date()]
+        guard crashes.count < 5 else { return false }
+        // Журнал при запуске начнётся заново, а причина падения в старом.
+        let kept = support.appendingPathComponent("minidlna.crash.log")
+        try? FileManager.default.removeItem(at: kept)
+        try? FileManager.default.copyItem(at: logFile, to: kept)
+        revival = Task {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled, state == .stopped, isOnAir else { return }
+            start()
+            if state == .stopped { isOnAir = false } // не поднялся
+        }
+        return true
+    }
+
     /// Страница состояния minidlna: отвечает — сервер готов; на ней же число найденных файлов.
     private func poll(port: Int) async {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 3
         let session = URLSession(configuration: config)
         let url = URL(string: "http://127.0.0.1:\(port)/")!
+        var silent = 0
         while !Task.isCancelled {
             // Доступ разрешили: перезапуск сразу объявит сервер телевизору.
             if state == .running, networkBlocked, Self.canReachLocalNetwork() { restart(); return }
             if let (data, _) = try? await session.data(from: url), !Task.isCancelled {
+                silent = 0
                 if state == .starting {
                     state = .running
                     isOnAir = true
@@ -213,6 +249,10 @@ final class Server: ObservableObject {
                     return String(html[range.upperBound...].prefix(while: \.isNumber))
                 }
                 counts = "Видео: \(count("Video")) · Музыка: \(count("Audio")) · Фото: \(count("Image"))"
+            } else if state == .running, !Task.isCancelled {
+                // Около минуты без ответа: завис. Закрываем, а поднимется он сам, как после падения.
+                silent += 1
+                if silent >= 10, let process { kill(process.processIdentifier, SIGKILL); return }
             }
             try? await Task.sleep(nanoseconds: state == .starting ? 300_000_000 : networkBlocked ? 1_000_000_000 : 3_000_000_000)
         }
