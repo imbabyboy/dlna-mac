@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func show() {
+        updater.panelOpened()
         if pin.isPinned { showPopover() } else { showWindow() }
     }
 
@@ -167,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let screen = (item?.button?.window?.screen ?? NSScreen.main)?.visibleFrame else { return }
         window.setFrameOrigin(NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2))
     }
+
+    func windowDidBecomeKey(_ notification: Notification) { updater.panelOpened() }
 
     func windowDidMove(_ notification: Notification) {
         guard window.isVisible else { return }

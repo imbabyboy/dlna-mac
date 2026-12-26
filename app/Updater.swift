@@ -43,11 +43,14 @@ final class Updater: ObservableObject {
         return URLSession(configuration: config)
     }()
 
-    /// Первая проверка через 10 секунд после запуска, потом раз в 6 часов.
+    private var lastCheck: Date?
+
+    /// Первая проверка через 5 секунд после запуска, потом раз в 6 часов и когда открывают панель.
     func start() {
+        lastCheck = Date() // панель при запуске открывается сама, проверка для неё уже назначена
         try? FileManager.default.removeItem(at: staged) // остаток прерванного обновления
         Task {
-            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
             while true {
                 await check()
                 try? await Task.sleep(nanoseconds: 6 * 3600 * 1_000_000_000)
@@ -55,15 +58,29 @@ final class Updater: ObservableObject {
         }
     }
 
+    /// Открыли панель или окно. Не чаще раза в 10 минут: у GitHub лимит на запросы.
+    func panelOpened() {
+        if let lastCheck, abs(lastCheck.timeIntervalSinceNow) < 600 { return }
+        Task { await check() }
+    }
+
     private func check() async {
         switch state {
         case .idle, .available: break
         default: return
         }
-        // Нет сети или GitHub занят — спросим в следующий раз.
+        lastCheck = Date()
         guard let (data, _) = try? await session.data(from: Self.feed),
-              let latest = try? JSONDecoder().decode(Release.self, from: data),
-              latest.version.compare(current, options: .numeric) == .orderedDescending,
+              let latest = try? JSONDecoder().decode(Release.self, from: data) else {
+            lastCheck = nil // нет сети или GitHub занят — спросим в следующий раз
+            return
+        }
+        // Пока ждали ответа, могли нажать «Обновить».
+        switch state {
+        case .idle, .available: break
+        default: return
+        }
+        guard latest.version.compare(current, options: .numeric) == .orderedDescending,
               latest.assets.contains(where: { $0.name == Self.archive && $0.digest != nil }) else { return }
         release = latest
         state = .available(latest.version)
