@@ -93,7 +93,7 @@ struct ContentView: View {
             }
         } else if server.isOnAir {
             VStack(spacing: 1) {
-                Text("На телевизоре откройте источник «\(server.name)»")
+                Text("На пульте от телевизора нажмите кнопку выбора источника Input или Source")
                 if let counts = server.counts {
                     Button(counts) { NSWorkspace.shared.open(server.folder) }
                         .buttonStyle(RowButtonStyle(fullWidth: false))
