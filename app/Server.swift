@@ -37,7 +37,7 @@ final class Server: ObservableObject {
     private let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/minidlnad")
     private let support = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("DLNA", isDirectory: true)
+        .appendingPathComponent("lanCast", isDirectory: true)
 
     private var pidFile: URL { support.appendingPathComponent("minidlna.pid") }
     private var logFile: URL { support.appendingPathComponent("minidlna.log") }
@@ -147,7 +147,7 @@ final class Server: ObservableObject {
         usedInterfaces = interfaces.map { $0.name + $0.address }
         // Пока сервер работает, Mac сам не засыпает — иначе фильм оборвётся.
         activity = ProcessInfo.processInfo.beginActivity(
-            options: [.userInitiated, .idleSystemSleepDisabled], reason: "DLNA-сервер работает")
+            options: [.userInitiated, .idleSystemSleepDisabled], reason: "Телевизор смотрит с этого Mac")
         poller = Task { [weak self] in await self?.poll(port: port) }
     }
 
@@ -212,7 +212,7 @@ final class Server: ObservableObject {
             if !portTaken, isOnAir, revive() { return }
             isOnAir = false
             if portTaken {
-                error = "На этом Mac уже работает другой DLNA-сервер. Остановите его и запустите снова."
+                error = "На этом Mac уже работает другой медиасервер. Остановите его и запустите снова."
             } else {
                 let last = log.split(separator: "\n").last.map { "\n\($0)" } ?? ""
                 error = "Сервер неожиданно остановился.\(last)"
@@ -320,7 +320,7 @@ final class Server: ObservableObject {
         return Array(result.prefix(4))
     }
 
-    /// Пробный запрос поиска, как у любого DLNA-устройства. Без разрешения macOS отвечает «No route to host».
+    /// Пробный запрос поиска, как у телевизоров и плееров. Без разрешения macOS отвечает «No route to host».
     private static func canReachLocalNetwork() -> Bool {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
         guard fd >= 0 else { return true }

@@ -29,9 +29,9 @@ final class Updater: ObservableObject {
 
     private struct Failure: Error { let text: String }
 
-    private static let feed = URL(string: "https://api.github.com/repos/imbabyboy/dlna-mac/releases/latest")!
-    private static let page = URL(string: "https://github.com/imbabyboy/dlna-mac/releases/latest")!
-    private static let archive = "DLNA.tar.xz"
+    private static let feed = URL(string: "https://api.github.com/repos/imbabyboy/lancast/releases/latest")!
+    private static let page = URL(string: "https://github.com/imbabyboy/lancast/releases/latest")!
+    private static let archive = "lanCast.tar.xz"
 
     private let app = Bundle.main.bundleURL
     private let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -93,7 +93,7 @@ final class Updater: ObservableObject {
         state = .downloading(0)
         Task {
             do {
-                let temp = FileManager.default.temporaryDirectory.appendingPathComponent("dlna-update-" + UUID().uuidString)
+                let temp = FileManager.default.temporaryDirectory.appendingPathComponent("lancast-update-" + UUID().uuidString)
                 try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
                 do {
                     let file = try await download(release, to: temp)
@@ -154,7 +154,7 @@ final class Updater: ObservableObject {
     /// Кладёт проверенную новую версию рядом со старой, пока та ещё работает: ошибка здесь ничему не помешает.
     private func unpack(_ file: URL, in temp: URL, version: String) async throws {
         try await run("/usr/bin/tar", "-xf", file.path, "-C", temp.path)
-        let fresh = temp.appendingPathComponent("DLNA.app")
+        let fresh = temp.appendingPathComponent("lanCast.app")
         try await run("/usr/bin/codesign", "--verify", "--deep", "--strict", fresh.path)
         let info = NSDictionary(contentsOf: fresh.appendingPathComponent("Contents/Info.plist"))
         guard info?["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
@@ -195,7 +195,7 @@ final class Updater: ObservableObject {
         """
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script, "dlna-update", String(getpid()), app.path, staged.path, temp.path]
+        process.arguments = ["-c", script, "lancast-update", String(getpid()), app.path, staged.path, temp.path]
         try process.run()
     }
 }

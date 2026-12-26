@@ -36,14 +36,14 @@ jobs:
         run: |
           sw_vers; uname -m
           mkdir -p "$HOME/Movies"
-          curl -fsSL https://dlna.babushkin-jam.store/mac | bash
+          curl -fsSL https://lancast.babushkin-jam.store/mac | bash
           sleep 5
-          app=/Applications/DLNA.app; [ -d "$app" ] || app="$HOME/Applications/DLNA.app"
+          app=/Applications/lanCast.app; [ -d "$app" ] || app="$HOME/Applications/lanCast.app"
           v=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"); echo "установлена $v"
           [ -z "$TAG" ] || [ "$TAG" = "v$v" ]
-          pgrep -fl "$app/Contents/MacOS/DLNA"
+          pgrep -fl "$app/Contents/MacOS/lanCast"
           # Сервер включается сам и показывает ~/Movies.
-          support="$HOME/Library/Application Support/DLNA"
+          support="$HOME/Library/Application Support/lanCast"
           for _ in $(seq 30); do
             port=$(sed -n 's/^port=//p' "$support/minidlna.conf" 2>/dev/null || true)
             [ -n "$port" ] && curl -fs "http://127.0.0.1:$port/" -o page && break; sleep 1

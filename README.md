@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="app/icon.svg" width="128" alt="Иконка DLNA: серый телевизор с зелёной кнопкой «плей» на тёмном фоне">
+  <img src="app/icon.svg" width="128" alt="Иконка lanCast: серый телевизор с зелёной кнопкой «плей» на тёмном фоне">
 </p>
 
-<h1 align="center">DLNA для Mac</h1>
+<h1 align="center">lanCast для Mac</h1>
 
 <p align="center">
   Фильмы с Mac на телевизоре по домашней сети.<br>
@@ -11,28 +11,28 @@
 
 <p align="center">
   <a href="#установка"><img src="https://img.shields.io/badge/%D0%A3%D1%81%D1%82%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%82%D1%8C-2f5be0?style=for-the-badge&logo=apple&logoColor=white" alt="Установить"></a>
-  <a href="https://github.com/imbabyboy/dlna-mac/releases/latest/download/DLNA.dmg"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20.dmg-3f9b35?style=for-the-badge&logo=github&logoColor=white" alt="Скачать .dmg"></a>
+  <a href="https://github.com/imbabyboy/lancast/releases/latest/download/lanCast.dmg"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20.dmg-3f9b35?style=for-the-badge&logo=github&logoColor=white" alt="Скачать .dmg"></a>
 </p>
 
 <p align="center">
-  <a href="https://dlna.babushkin-jam.store">Сайт</a> ·
+  <a href="https://lancast.babushkin-jam.store">Сайт</a> ·
   <a href="#установка">Установка</a> ·
   <a href="#как-пользоваться">Как пользоваться</a> ·
   <a href="#если-телевизор-не-видит-mac">Если телевизор не видит Mac</a> ·
   <a href="CHANGELOG.md">Изменения</a> ·
-  <a href="https://github.com/imbabyboy/dlna-mac/issues">Сообщить о проблеме</a>
+  <a href="https://github.com/imbabyboy/lancast/issues">Сообщить о проблеме</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/imbabyboy/dlna-mac/releases"><img src="https://img.shields.io/github/v/release/imbabyboy/dlna-mac?label=release&color=2f5be0" alt="Последний релиз"></a>
-  <a href="https://github.com/imbabyboy/dlna-mac/actions/workflows/check.yml"><img src="https://github.com/imbabyboy/dlna-mac/actions/workflows/check.yml/badge.svg?branch=main" alt="Статус проверки"></a>
+  <a href="https://github.com/imbabyboy/lancast/releases"><img src="https://img.shields.io/github/v/release/imbabyboy/lancast?label=release&color=2f5be0" alt="Последний релиз"></a>
+  <a href="https://github.com/imbabyboy/lancast/actions/workflows/check.yml"><img src="https://github.com/imbabyboy/lancast/actions/workflows/check.yml/badge.svg?branch=main" alt="Статус проверки"></a>
   <a href="#что-нужно"><img src="https://img.shields.io/badge/macOS-12%2B-000000?logo=apple&logoColor=white" alt="macOS 12 и новее"></a>
   <a href="#что-нужно"><img src="https://img.shields.io/badge/Apple%20Silicon-Intel-555555" alt="Apple Silicon и Intel"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Лицензия MIT"></a>
 </p>
 
 <p align="center">
-  <img src="docs/banner.png" width="820" alt="DLNA для Mac: иконка программы и панель с работающей трансляцией">
+  <img src="docs/banner.png" width="820" alt="lanCast для Mac: иконка программы и панель с работающей трансляцией">
 </p>
 
 Маленькая программа в строке меню или в отдельном окне. Внутри уже есть всё, что нужно: сервер [MiniDLNA](https://sourceforge.net/projects/minidlna/) и его библиотеки. Ставить Homebrew, править конфиги и открывать Терминал ради запуска не придётся.
@@ -42,7 +42,7 @@
 Откройте Терминал (`⌘ + пробел` → «Терминал»), вставьте команду и нажмите Enter:
 
 ```sh
-curl -fsSL https://dlna.babushkin-jam.store/mac | bash
+curl -fsSL https://lancast.babushkin-jam.store/mac | bash
 ```
 
 Программа скачается, встанет в «Программы» и откроется. Пароль и другие программы не нужны. Когда выйдет новая версия, внизу панели появится «Обновить». Та же команда тоже обновляет, выбранная папка сохраняется.
@@ -52,7 +52,7 @@ curl -fsSL https://dlna.babushkin-jam.store/mac | bash
 
 <br>
 
-1. Скачайте [DLNA.dmg](https://github.com/imbabyboy/dlna-mac/releases/latest/download/DLNA.dmg) и перетащите DLNA в «Программы».
+1. Скачайте [lanCast.dmg](https://github.com/imbabyboy/lancast/releases/latest/download/lanCast.dmg) и перетащите lanCast в «Программы».
 2. Откройте программу. macOS скажет, что не может её проверить: у программы нет платной подписи Apple. Нажмите «Готово».
 3. Системные настройки → «Конфиденциальность и безопасность» → внизу «Всё равно открыть».
 
@@ -93,37 +93,37 @@ curl -fsSL https://dlna.babushkin-jam.store/mac | bash
 - **Не засыпает посреди фильма.** Пока трансляция включена, Mac не уходит в сон сам. Если закрыть крышку, уснёт.
 - **Переживает смену Wi-Fi.** Программа замечает новую сеть и перезапускает сервер.
 - **Обновляется кнопкой.** Скачивает новую версию, ставит и перезапускается, сервер снова включается сам.
-- **Подсказывает, что не так:** нет сети, недоступна папка, macOS не дала доступ, мешает другой DLNA-сервер.
+- **Подсказывает, что не так:** нет сети, недоступна папка, macOS не дала доступ, мешает другой медиасервер.
 
 ## Если телевизор не видит Mac
 
 - Телевизор и Mac должны быть в одной сети. Гостевой Wi-Fi обычно отделён от основного.
-- Системные настройки → «Конфиденциальность и безопасность» → «Локальная сеть»: DLNA должна быть включена.
-- Если включён брандмауэр macOS, разрешите входящие подключения для DLNA.
+- Системные настройки → «Конфиденциальность и безопасность» → «Локальная сеть»: переключатель lanCast должен быть включён.
+- Если включён брандмауэр macOS, разрешите входящие подключения для lanCast.
 - VPN на Mac может мешать, попробуйте выключить.
 - Файл виден, но не играет? Сервер отдаёт его как есть, без перекодирования, поэтому формат должен поддерживать сам телевизор.
 
-Не помогло? [Откройте issue](https://github.com/imbabyboy/dlna-mac/issues/new) и приложите журнал `~/Library/Application Support/DLNA/minidlna.log`.
+Не помогло? [Откройте issue](https://github.com/imbabyboy/lancast/issues/new) и приложите журнал `~/Library/Application Support/lanCast/minidlna.log`.
 
 ## Приватность
 
-Программа работает только в вашей домашней сети: без аккаунтов и аналитики. Наружу уходит только один запрос: программа спрашивает у GitHub, нет ли новой версии, — при запуске, раз в 6 часов и когда вы открываете панель (не чаще раза в 10 минут). Данных о вас в нём нет, но GitHub, как любой сайт, видит ваш IP-адрес. Пока трансляция включена, выбранную папку (сначала это «Фильмы») может открыть любое устройство в этой сети, пароля в DLNA нет. Сервер включается вместе с программой, поэтому в чужих и общественных сетях её лучше не открывать.
+Программа работает только в вашей домашней сети: без аккаунтов и аналитики. Наружу уходит только один запрос: программа спрашивает у GitHub, нет ли новой версии, — при запуске, раз в 6 часов и когда вы открываете панель (не чаще раза в 10 минут). Данных о вас в нём нет, но GitHub, как любой сайт, видит ваш IP-адрес. Пока трансляция включена, выбранную папку (сначала это «Фильмы») может открыть любое устройство в этой сети, пароля нет. Сервер включается вместе с программой, поэтому в чужих и общественных сетях её лучше не открывать.
 
 ## Что нужно
 
 - macOS 12 или новее, Apple Silicon или Intel
-- Телевизор, приставка или плеер с поддержкой DLNA: так умеет большинство Smart TV
+- Телевизор, приставка или плеер, который открывает видео с устройств домашней сети: так умеет большинство Smart TV
 
 ## Разработка
 
 ```sh
-git clone https://github.com/imbabyboy/dlna-mac.git && cd dlna-mac
+git clone https://github.com/imbabyboy/lancast.git && cd lancast
 brew install cmake
-scripts/build.sh        # → dist/DLNA.app и dist/DLNA.dmg
+scripts/build.sh        # → dist/lanCast.app и dist/lanCast.dmg
 ```
 
 Устройство проекта, сборка сервера и выкладка описаны в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Лицензия
 
-Код программы — [MIT](LICENSE). Внутри собранной программы работает MiniDLNA под GPL-2.0, тексты лицензий всех библиотек, наши патчи и скрипт сборки лежат в `DLNA.app/Contents/Resources/Licenses`.
+Код программы — [MIT](LICENSE). Внутри собранной программы работает MiniDLNA под GPL-2.0, тексты лицензий всех библиотек, наши патчи и скрипт сборки лежат в `lanCast.app/Contents/Resources/Licenses`.

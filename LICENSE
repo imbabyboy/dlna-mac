@@ -25,4 +25,4 @@ SOFTWARE.
 Лицензия MIT относится к коду этого репозитория, кроме папки vendor/patches:
 патчи к minidlna распространяются на условиях самой minidlna, GPL-2.0.
 Собранная программа включает minidlna (GPL-2.0), FFmpeg (LGPL-2.1) и другие
-библиотеки, тексты их лицензий лежат в DLNA.app/Contents/Resources/Licenses.
+библиотеки, тексты их лицензий лежат в lanCast.app/Contents/Resources/Licenses.

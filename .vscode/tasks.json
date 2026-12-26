@@ -4,16 +4,16 @@
   "tasks": [
     {
       "label": "dev",
-      "detail": "Собрать и открыть DLNA.app",
+      "detail": "Собрать и открыть lanCast.app",
       "type": "shell",
-      "command": "scripts/build.sh --app && open dist/DLNA.app",
+      "command": "scripts/build.sh --app && open dist/lanCast.app",
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true },
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
       "label": "build",
-      "detail": "dist/DLNA.app, DLNA.dmg и DLNA.tar.xz",
+      "detail": "dist/lanCast.app, lanCast.dmg и lanCast.tar.xz",
       "type": "shell",
       "command": "scripts/build.sh",
       "problemMatcher": [],
