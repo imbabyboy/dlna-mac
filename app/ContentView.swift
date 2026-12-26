@@ -8,13 +8,10 @@ struct ContentView: View {
     let chooseFolder: () -> Void
     let update: () -> Void
 
-    /// Серый как у «Выбрать…». Задан почти белым, потому что macOS сильно затемняет цвет кнопки.
-    private let stopGray = Color(.sRGB, white: 0.93, opacity: 1)
-
     var body: some View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
-                TVIcon(isOn: server.isOnAir, action: toggle)
+                TVIcon(isOn: server.isOnAir, action: server.relaunch)
                 HStack(spacing: 7) {
                     Circle().fill(TVShape.line(server.isOnAir ? 1 : 0)).frame(width: 9, height: 9)
                     Text(server.isOnAir ? "Работает" : "Выключен").font(.title3.weight(.semibold))
@@ -22,15 +19,6 @@ struct ContentView: View {
             }
 
             folderRow
-
-            Button(action: toggle) {
-                Text(server.isOn ? "Остановить сервер" : "Запустить сервер").frame(maxWidth: .infinity)
-            }
-            .controlSize(.large)
-            .buttonStyle(.borderedProminent)
-            .tint(server.isOn ? stopGray : .accentColor)
-            .keyboardShortcut(.defaultAction)
-            .hoverBrighten()
 
             footer
                 .font(.callout)
@@ -77,7 +65,14 @@ struct ContentView: View {
 
     @ViewBuilder private var footer: some View {
         if let error = server.error {
-            Text(error).foregroundColor(.red).textSelection(.enabled)
+            VStack(spacing: 10) {
+                Text(error).foregroundColor(.red).textSelection(.enabled)
+                Button(action: server.relaunch) { Text("Запустить сервер").frame(maxWidth: .infinity) }
+                    .controlSize(.large)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .hoverBrighten()
+            }
         } else if server.networkBlocked {
             VStack(spacing: 3) {
                 Text("Разрешите DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
@@ -114,11 +109,7 @@ struct ContentView: View {
 
     private var updateHelp: String {
         if updater.state == .manual { return "Не получилось обновить. Откроется страница со свежей версией" }
-        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится и включит сервер"
-    }
-
-    private func toggle() {
-        if server.isOn { server.stop() } else { server.start() }
+        return server.isOnAir ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится и включит сервер"
     }
 }
 

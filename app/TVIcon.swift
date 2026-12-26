@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Телевизор в панели: оживает под курсором, по клику включает и выключает трансляцию.
+/// Телевизор в панели: оживает под курсором, по клику включает сервер, а включённый перезапускает.
 /// Рисунок — в TVShape, эталон — docs/tv-icon-*.png. Всё движение возвращается ровно в исходный вид.
 struct TVIcon: View {
     let isOn: Bool
@@ -24,7 +24,8 @@ struct TVIcon: View {
         }
         .buttonStyle(SquishButtonStyle())
         .background(Burst(time: jumps).allowsHitTesting(false))
-        .accessibilityLabel(isOn ? "Остановить трансляцию" : "Запустить трансляцию")
+        .help(isOn ? "Перезапустить сервер" : "Запустить сервер")
+        .accessibilityLabel(isOn ? "Перезапустить сервер" : "Запустить сервер")
         .onHover { inside in
             hovering = inside
             if inside { play($wiggles, .linear(duration: 0.75)) }

@@ -7,7 +7,7 @@ final class Server: ObservableObject {
     enum State { case stopped, starting, running, stopping }
 
     @Published private(set) var state: State = .stopped
-    /// Включено с точки зрения человека. Не гаснет, пока сервер сам перезапускается: новая папка, сеть, разрешение.
+    /// Включено с точки зрения человека. Не гаснет, пока сервер перезапускается без его просьбы: новая папка, сеть, разрешение.
     @Published private(set) var isOnAir = false
     /// Пока человек не выбрал свою — «Фильмы» (~/Movies).
     @Published private(set) var folder = UserDefaults.standard.string(forKey: "folder")
@@ -32,7 +32,7 @@ final class Server: ObservableObject {
     private var revival: Task<Void, Never>?
     private var launch: Task<Void, Never>?
     /// Сервер закрывается, чтобы сразу подняться снова.
-    @Published private var restartAfterStop = false
+    private var restartAfterStop = false
     private let pathMonitor = NWPathMonitor()
     private let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/minidlnad")
     private let support = FileManager.default
@@ -49,9 +49,6 @@ final class Server: ObservableObject {
         }
         pathMonitor.start(queue: .main)
     }
-
-    /// Что выбрал человек. Меняется сразу по нажатию, пока сервер ещё запускается или закрывается.
-    var isOn: Bool { isOnAir || state == .starting || restartAfterStop }
 
     // MARK: - Действия
 
@@ -154,13 +151,12 @@ final class Server: ObservableObject {
         poller = Task { [weak self] in await self?.poll(port: port) }
     }
 
-    func stop() {
-        launch?.cancel()
-        revival?.cancel()
+    /// Нажали на телевизор или «Запустить сервер»: выключенный включается, включённый выключается и включается снова.
+    func relaunch() {
         crashes = []
-        restartAfterStop = false
-        isOnAir = false
-        terminate()
+        guard state == .running || state == .starting else { start(); return }
+        isOnAir = false // чтобы перезапуск было видно
+        restart()
     }
 
     private func restart() {
