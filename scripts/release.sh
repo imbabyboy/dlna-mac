@@ -32,15 +32,20 @@ build() {
 
   # Проверяем то, что скачают люди: распаковываем архив и запускаем сервер на обеих архитектурах.
   T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+  tar -xf dist/lanCast.tar.xz -C "$T"
+  codesign --verify --deep --strict "$T/lanCast.app" || fail "подпись в архиве"
+  [ "$(plutil -extract CFBundleShortVersionString raw "$T/lanCast.app/Contents/Info.plist")" = "$VERSION" ] || fail "в архиве не $VERSION"
+  # Старые версии возьмут DLNA.tar.xz и проверят в нём имя, подпись и идентификатор.
   tar -xf dist/DLNA.tar.xz -C "$T"
-  codesign --verify --deep --strict "$T/DLNA.app" || fail "подпись в архиве"
-  [ "$(plutil -extract CFBundleShortVersionString raw "$T/DLNA.app/Contents/Info.plist")" = "$VERSION" ] || fail "в архиве не $VERSION"
-  for b in DLNA minidlnad; do
-    lipo "$T/DLNA.app/Contents/MacOS/$b" -verify_arch arm64 x86_64 || fail "$b не для обеих архитектур"
+  diff -r "$T/lanCast.app" "$T/DLNA.app" || fail "DLNA.tar.xz отличается от lanCast.tar.xz"
+  codesign --verify --deep --strict "$T/DLNA.app" || fail "подпись в DLNA.tar.xz"
+  [ "$(plutil -extract CFBundleIdentifier raw "$T/DLNA.app/Contents/Info.plist")" = store.babushkin-jam.dlna ] || fail "сменился идентификатор: старые версии не обновятся"
+  for b in lanCast minidlnad; do
+    lipo "$T/lanCast.app/Contents/MacOS/$b" -verify_arch arm64 x86_64 || fail "$b не для обеих архитектур"
   done
   for a in arm64 x86_64; do
     arch -$a /usr/bin/true 2>/dev/null || { echo "  $a здесь не запустить, пропускаю"; continue; }
-    arch -$a "$T/DLNA.app/Contents/MacOS/minidlnad" -V | grep -q '^Version' || fail "сервер не запускается на $a"
+    arch -$a "$T/lanCast.app/Contents/MacOS/minidlnad" -V | grep -q '^Version' || fail "сервер не запускается на $a"
   done
 
   clean || fail "файлы изменились во время сборки, запустите ещё раз"
@@ -56,8 +61,8 @@ publish() {
   [ "$(cat "$STAMP" 2>/dev/null)" = "$(git rev-parse 'HEAD^{tree}')" ] || build
   # Сначала сайт: если он не выложится, релиза не будет и команду можно просто повторить.
   deploy/deploy.sh || fail "сайт не обновился, релиза нет. Повторить: scripts/release.sh"
-  printf '%s\n\nУстановка или обновление командой:\n\n```sh\ncurl -fsSL https://dlna.babushkin-jam.store/mac | bash\n```\n' "$notes" > dist/release-notes.md
-  gh release create "$TAG" dist/DLNA.dmg dist/DLNA.tar.xz --target "$sha" --title "DLNA $TAG" --notes-file dist/release-notes.md --latest
+  printf '%s\n\nУстановка или обновление командой:\n\n```sh\ncurl -fsSL https://lancast.babushkin-jam.store/mac | bash\n```\n' "$notes" > dist/release-notes.md
+  gh release create "$TAG" dist/lanCast.dmg dist/lanCast.tar.xz dist/DLNA.tar.xz --target "$sha" --title "lanCast $TAG" --notes-file dist/release-notes.md --latest
 }
 
 case "${1:-}" in

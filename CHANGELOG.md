@@ -1,6 +1,10 @@
 # Изменения
 
-Версия программы — `CFBundleShortVersionString` в `app/Info.plist`. Готовые сборки — в [релизах](https://github.com/imbabyboy/dlna-mac/releases).
+Версия программы — `CFBundleShortVersionString` в `app/Info.plist`. Готовые сборки — в [релизах](https://github.com/imbabyboy/lancast/releases).
+
+## 1.14
+
+- Программа теперь называется lanCast. Раньше она называлась DLNA. Обновляется как обычно, кнопкой или командой: новое имя появится само, выбранная папка и настройки сохранятся.
 
 ## 1.13
 

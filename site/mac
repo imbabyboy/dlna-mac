@@ -1,34 +1,40 @@
 #!/bin/bash
-# Установщик DLNA: curl -fsSL https://dlna.babushkin-jam.store/mac | bash
+# Установщик lanCast: curl -fsSL https://lancast.babushkin-jam.store/mac | bash
 # Повторный запуск обновляет программу; выбранная папка сохраняется.
 set -euo pipefail
 
-BASE="${DLNA_BASE:-https://dlna.babushkin-jam.store}"
+BASE="${LANCAST_BASE:-https://lancast.babushkin-jam.store}"
 
 ok()  { printf '\033[32m✓\033[0m %s\n' "$*"; }
 die() { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 # Всё в функции: если скрипт скачается не целиком, bash не выполнит обрывок.
 main() {
-  printf '\033[1mDLNA\033[0m\n'
+  printf '\033[1mlanCast\033[0m\n'
   [ "$(uname -s)" = Darwin ] || die "нужен Mac"
   [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 12 ] || die "нужна macOS 12 или новее"
 
   local dir=/Applications
   [ -w "$dir" ] || { dir="$HOME/Applications"; mkdir -p "$dir"; }
-  local app="$dir/DLNA.app"
+  local app="$dir/lanCast.app"
 
   TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
   echo "  Скачиваю (10 МБ)…"
-  curl -fsSL "$BASE/DLNA.tar.xz" -o "$TMP/DLNA.tar.xz" || die "не удалось скачать"
-  tar -xf "$TMP/DLNA.tar.xz" -C "$TMP" || die "архив повреждён"
-  codesign --verify --deep --strict "$TMP/DLNA.app" 2>/dev/null || die "архив повреждён"
+  curl -fsSL "$BASE/lanCast.tar.xz" -o "$TMP/lanCast.tar.xz" || die "не удалось скачать"
+  tar -xf "$TMP/lanCast.tar.xz" -C "$TMP" || die "архив повреждён"
+  codesign --verify --deep --strict "$TMP/lanCast.app" 2>/dev/null || die "архив повреждён"
 
   # Обновление: закрываем старую копию вместе с её сервером.
   if pkill -f "^$app/Contents/MacOS/" 2>/dev/null; then sleep 1; fi
   rm -rf "$app"
-  ditto "$TMP/DLNA.app" "$app"
+  ditto "$TMP/lanCast.app" "$app"
+  # До версии 1.14 программа называлась DLNA: убираем старую копию, настройки новая заберёт сама.
+  local old="$dir/DLNA.app"
+  if [ "$(plutil -extract CFBundleIdentifier raw "$old/Contents/Info.plist" 2>/dev/null)" = store.babushkin-jam.dlna ]; then
+    if pkill -f "^$old/Contents/MacOS/" 2>/dev/null; then sleep 1; fi
+    rm -rf "$old"
+  fi
   ok "установлено: $app"
 
   open "$app"

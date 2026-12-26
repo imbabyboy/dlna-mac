@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 
-concurrency: deploy-dlna
+concurrency: deploy-lancast
 
 jobs:
   release:

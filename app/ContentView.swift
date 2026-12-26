@@ -84,7 +84,7 @@ struct ContentView: View {
             }
         } else if server.networkBlocked {
             VStack(spacing: 3) {
-                Text("Разрешите DLNA доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
+                Text("Разрешите lanCast доступ к локальной сети, иначе телевизор не увидит этот Mac.").foregroundColor(.orange)
                 Button("Открыть настройки") {
                     NSWorkspace.shared.open(URL(string:
                         "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)

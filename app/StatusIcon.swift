@@ -23,8 +23,8 @@ final class StatusIcon {
     }
 
     private func describe() {
-        button?.toolTip = isOn ? "DLNA: трансляция включена" : "DLNA: трансляция выключена"
-        button?.setAccessibilityLabel(isOn ? "DLNA включена" : "DLNA выключена")
+        button?.toolTip = isOn ? "lanCast: трансляция включена" : "lanCast: трансляция выключена"
+        button?.setAccessibilityLabel(isOn ? "lanCast: трансляция включена" : "lanCast: трансляция выключена")
     }
 
     private func animate() {
