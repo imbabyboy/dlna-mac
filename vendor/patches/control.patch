@@ -61,8 +61,8 @@
 +	}
 +	sql_exec(db, "COMMIT");
 +	free(name);
- }
- 
++}
++
 +static void
 +control_check(const char *path)
 +{
@@ -107,8 +107,8 @@
 +	}
 +	if (n < 0 && (errno == EINTR || errno == EAGAIN))
 +		return;
-+	/* The parent is gone: keep serving what we have. */
-+	event_module.del(ev, 0);
++	/* The parent is gone, and nobody else can stop us. */
++	quitting = 1;
 +}
 +
 +static void
@@ -119,9 +119,9 @@
 +	lav_register_all();
 +	control_ev = (struct event){ .fd = STDIN_FILENO, .rdwr = EVENT_READ, .process = control_process };
 +	event_module.add(&control_ev);
-+}
+ }
 +#endif
-+
+ 
  #ifdef HAVE_WATCH
  void
  start_monitor()
@@ -133,3 +133,15 @@
  	if (!GETFLAG(INOTIFY_MASK))
  		return;
  
+@@ -1221,6 +1326,11 @@
+ 	/* main loop */
+ 	while (!quitting)
+ 	{
++#ifdef __APPLE__
++		/* While scanning, or with commands still queued, we would not see the end of stdin. */
++		if (control_stdin && getppid() == 1)
++			break;
++#endif
+ 		/* Check if we need to send SSDP NOTIFY messages and do it if
+ 		 * needed */
+ 		tv = lastnotifytime;
