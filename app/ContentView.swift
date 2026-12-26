@@ -24,7 +24,7 @@ struct ContentView: View {
             folderRow
 
             Button(action: toggle) {
-                Text(server.folder == nil ? "Выбрать папку" : server.isOn ? "Остановить сервер" : "Запустить сервер").frame(maxWidth: .infinity)
+                Text(server.isOn ? "Остановить сервер" : "Запустить сервер").frame(maxWidth: .infinity)
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
@@ -63,11 +63,9 @@ struct ContentView: View {
         HStack(spacing: 10) {
             Image(systemName: "folder.fill").foregroundColor(TVShape.line(0)).font(.title2)
             VStack(alignment: .leading, spacing: 1) {
-                Text(server.folder?.lastPathComponent ?? "Выберите папку").lineLimit(1)
-                if let folder = server.folder {
-                    Text((folder.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
-                }
+                Text(server.folder.lastPathComponent).lineLimit(1)
+                Text((server.folder.path as NSString).abbreviatingWithTildeInPath)
+                    .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
             }
             .frame(minHeight: 30)
             Spacer(minLength: 8)
@@ -93,7 +91,7 @@ struct ContentView: View {
             VStack(spacing: 1) {
                 Text("На телевизоре откройте источник «\(server.name)»")
                 if let counts = server.counts {
-                    Button(counts) { if let folder = server.folder { NSWorkspace.shared.open(folder) } }
+                    Button(counts) { NSWorkspace.shared.open(server.folder) }
                         .buttonStyle(RowButtonStyle(fullWidth: false))
                         .help("Открыть папку")
                 }
@@ -116,11 +114,11 @@ struct ContentView: View {
 
     private var updateHelp: String {
         if updater.state == .manual { return "Не получилось обновить. Откроется страница со свежей версией" }
-        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится"
+        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится и включит сервер"
     }
 
     private func toggle() {
-        if server.folder == nil { chooseFolder() } else if server.isOn { server.stop() } else { server.start() }
+        if server.isOn { server.stop() } else { server.start() }
     }
 }
 

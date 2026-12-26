@@ -42,11 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stateObserver = server.$isOnAir.sink { statusIcon.isOn = $0 }
 
         updater.start()
-        // Обновились посреди трансляции — продолжаем её.
-        if UserDefaults.standard.bool(forKey: "resumeAfterUpdate") {
-            UserDefaults.standard.removeObject(forKey: "resumeAfterUpdate")
-            server.start()
-        }
+        server.startAtLaunch()
 
         // Сразу показываем панель, иначе после запуска непонятно, где программа.
         // Чуть позже: до этого у значка ещё нет места в строке меню.
@@ -125,9 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func update() {
-        updater.install { [server] in
-            if server.isOn { UserDefaults.standard.set(true, forKey: "resumeAfterUpdate") }
-        }
+        updater.install()
     }
 
     // MARK: - Окно

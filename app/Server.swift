@@ -9,7 +9,10 @@ final class Server: ObservableObject {
     @Published private(set) var state: State = .stopped
     /// Включено с точки зрения человека. Не гаснет, пока сервер сам перезапускается: новая папка, сеть, разрешение.
     @Published private(set) var isOnAir = false
-    @Published private(set) var folder: URL?
+    /// Пока человек не выбрал свою — «Фильмы» (~/Movies).
+    @Published private(set) var folder = UserDefaults.standard.string(forKey: "folder")
+        .map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ?? FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0]
     @Published private(set) var error: String?
     @Published private(set) var counts: String?
     /// macOS 15+ не пускает программу в локальную сеть, пока это не разрешат: телевизор её не увидит.
@@ -27,6 +30,7 @@ final class Server: ObservableObject {
     /// Когда сервер падал. Поднимаем его сами, но не бесконечно.
     private var crashes: [Date] = []
     private var revival: Task<Void, Never>?
+    private var launch: Task<Void, Never>?
     /// Сервер закрывается, чтобы сразу подняться снова.
     @Published private var restartAfterStop = false
     private let pathMonitor = NWPathMonitor()
@@ -39,9 +43,6 @@ final class Server: ObservableObject {
     private var logFile: URL { support.appendingPathComponent("minidlna.log") }
 
     init() {
-        if let path = UserDefaults.standard.string(forKey: "folder") {
-            folder = URL(fileURLWithPath: path, isDirectory: true)
-        }
         killLeftover()
         pathMonitor.pathUpdateHandler = { [weak self] _ in
             Task { @MainActor in self?.networkChanged() }
@@ -63,10 +64,21 @@ final class Server: ObservableObject {
         if state == .running || state == .starting { restart() } else { start() }
     }
 
+    /// Программу открыли — сервер включается сам. Сети или диска ещё нет (Mac только включился) — ждём их.
+    func startAtLaunch() {
+        launch = Task {
+            while !Task.isCancelled, state == .stopped, !isOnAir {
+                start()
+                guard state == .stopped else { return }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
+    }
+
     func start() {
         // Прошлый ещё закрывается: новый поднимется сразу после него.
         if state == .stopping { restartAfterStop = true; return }
-        guard state == .stopped, let folder else { return }
+        guard state == .stopped else { return }
         revival?.cancel()
         error = nil
         counts = nil
@@ -143,6 +155,7 @@ final class Server: ObservableObject {
     }
 
     func stop() {
+        launch?.cancel()
         revival?.cancel()
         crashes = []
         restartAfterStop = false
@@ -167,6 +180,7 @@ final class Server: ObservableObject {
     }
 
     func stopAndWait() {
+        launch?.cancel()
         revival?.cancel()
         guard let process else { return }
         process.terminationHandler = nil
