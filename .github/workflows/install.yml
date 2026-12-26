@@ -35,14 +35,18 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           sw_vers; uname -m
+          mkdir -p "$HOME/Movies"
           curl -fsSL https://dlna.babushkin-jam.store/mac | bash
           sleep 5
           app=/Applications/DLNA.app; [ -d "$app" ] || app="$HOME/Applications/DLNA.app"
           v=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"); echo "установлена $v"
           [ -z "$TAG" ] || [ "$TAG" = "v$v" ]
           pgrep -fl "$app/Contents/MacOS/DLNA"
-          t=$(mktemp -d); mkdir "$t/media" "$t/cache"; cp /System/Library/Sounds/Ping.aiff "$t/media/"
-          printf 'media_dir=%s\ndb_dir=%s\nport=8299\nfriendly_name=test\n' "$t/media" "$t/cache" > "$t/conf"
-          "$app/Contents/MacOS/minidlnad" -f "$t/conf" -P "$t/pid" -R -S > "$t/log" 2>&1 &
-          for _ in $(seq 20); do curl -fs http://127.0.0.1:8299/ -o "$t/page" && break; sleep 1; done
-          grep -o 'MiniDLNA [0-9.]*' "$t/page" || { cat "$t/log"; exit 1; }
+          # Сервер включается сам и показывает ~/Movies.
+          support="$HOME/Library/Application Support/DLNA"
+          for _ in $(seq 30); do
+            port=$(sed -n 's/^port=//p' "$support/minidlna.conf" 2>/dev/null || true)
+            [ -n "$port" ] && curl -fs "http://127.0.0.1:$port/" -o page && break; sleep 1
+          done
+          grep "^media_dir=$HOME/Movies$" "$support/minidlna.conf"
+          grep -o 'MiniDLNA [0-9.]*' page || { cat "$support/minidlna.log"; exit 1; }
