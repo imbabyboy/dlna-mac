@@ -7,6 +7,7 @@ struct ContentView: View {
     let togglePin: () -> Void
     let chooseFolder: () -> Void
     let update: () -> Void
+    @State private var folderHovering = false
 
     var body: some View {
         VStack(spacing: 18) {
@@ -49,14 +50,22 @@ struct ContentView: View {
 
     private var folderRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "folder.fill").foregroundColor(TVShape.line(0)).font(.title2)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(server.folder.lastPathComponent).lineLimit(1)
-                Text((server.folder.path as NSString).abbreviatingWithTildeInPath)
-                    .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+            Button { NSWorkspace.shared.open(server.folder) } label: {
+                HStack(spacing: 10) {
+                    FolderIcon(isOpen: folderHovering)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(server.folder.lastPathComponent).lineLimit(1)
+                        Text((server.folder.path as NSString).abbreviatingWithTildeInPath)
+                            .font(.caption).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                    .frame(minHeight: 30)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: 30)
-            Spacer(minLength: 8)
+            .buttonStyle(.plain)
+            .onHover { folderHovering = $0 }
+            .help("Открыть папку")
             Button("Выбрать…", action: chooseFolder).buttonStyle(ChipButtonStyle())
         }
         .padding(12)
