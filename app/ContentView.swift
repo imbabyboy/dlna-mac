@@ -116,7 +116,7 @@ struct ContentView: View {
 
     private var updateHelp: String {
         if updater.state == .manual { return "Не получилось обновить. Откроется страница со свежей версией" }
-        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится"
+        return server.isOn ? "Программа перезапустится, трансляция прервётся на несколько секунд" : "Программа перезапустится и включит сервер"
     }
 
     private func toggle() {

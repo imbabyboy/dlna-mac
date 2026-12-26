@@ -69,8 +69,7 @@ final class Updater: ObservableObject {
         state = .available(latest.version)
     }
 
-    /// `beforeRestart` вызывается, когда новая версия уже лежит рядом и программа вот-вот закроется.
-    func install(beforeRestart: @escaping () -> Void) {
+    func install() {
         if state == .manual { NSWorkspace.shared.open(Self.page); return }
         guard case .available = state, let release else { return }
         guard canReplace else { NSWorkspace.shared.open(Self.page); return }
@@ -89,7 +88,6 @@ final class Updater: ObservableObject {
                     try? FileManager.default.removeItem(at: staged)
                     throw error
                 }
-                beforeRestart()
                 NSApp.terminate(nil)
             } catch {
                 NSLog("Обновление: %@", (error as? Failure)?.text ?? error.localizedDescription)

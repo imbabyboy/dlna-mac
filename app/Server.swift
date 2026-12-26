@@ -27,6 +27,7 @@ final class Server: ObservableObject {
     /// Когда сервер падал. Поднимаем его сами, но не бесконечно.
     private var crashes: [Date] = []
     private var revival: Task<Void, Never>?
+    private var launch: Task<Void, Never>?
     /// Сервер закрывается, чтобы сразу подняться снова.
     @Published private var restartAfterStop = false
     private let pathMonitor = NWPathMonitor()
@@ -61,6 +62,17 @@ final class Server: ObservableObject {
         error = nil
         UserDefaults.standard.set(url.path, forKey: "folder")
         if state == .running || state == .starting { restart() } else { start() }
+    }
+
+    /// Программу открыли — сервер включается сам. Сети или диска ещё нет (Mac только включился) — ждём их.
+    func startAtLaunch() {
+        launch = Task {
+            while !Task.isCancelled, state == .stopped, !isOnAir, folder != nil {
+                start()
+                guard state == .stopped else { return }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+            }
+        }
     }
 
     func start() {
@@ -143,6 +155,7 @@ final class Server: ObservableObject {
     }
 
     func stop() {
+        launch?.cancel()
         revival?.cancel()
         crashes = []
         restartAfterStop = false
@@ -167,6 +180,7 @@ final class Server: ObservableObject {
     }
 
     func stopAndWait() {
+        launch?.cancel()
         revival?.cancel()
         guard let process else { return }
         process.terminationHandler = nil
