@@ -256,7 +256,9 @@ final class Server: ObservableObject {
                 let html = String(decoding: data, as: UTF8.self)
                 func count(_ label: String) -> String {
                     guard let range = html.range(of: "\(label) files</td><td>") else { return "0" }
-                    return String(html[range.upperBound...].prefix(while: \.isNumber))
+                    // Пока сервер читает папку, вместо числа бывает «-1».
+                    let digits = html[range.upperBound...].prefix(while: \.isNumber)
+                    return digits.isEmpty ? "0" : String(digits)
                 }
                 counts = "Видео: \(count("Video")) · Музыка: \(count("Audio")) · Фото: \(count("Image"))"
             } else if state == .running, !Task.isCancelled {
